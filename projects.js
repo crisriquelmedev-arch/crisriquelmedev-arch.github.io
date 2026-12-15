@@ -1,42 +1,39 @@
 // Añade aquí cada proyecto. Solo incorpora enlaces reales cuando estén disponibles.
 window.portfolioProjects = [
   {
-    number: '01',
     title: 'TaskOps',
-    subtitle: 'Del backlog a una API.',
-    category: 'BACKEND / IDEA DE PROYECTO',
+    subtitle: 'Una API para gestionar tareas',
+    category: 'Backend',
     kind: 'api',
     description:
-      'Una API de gestión de tareas como proyecto de aprendizaje: trabajar la lógica de negocio, la persistencia y las pruebas, y después explorar su despliegue.',
-    next: 'Definir un alcance pequeño, modelar las tareas y construir el primer endpoint con persistencia.',
+      'Quiero diseñar una API que permita crear tareas, consultarlas y cambiar su estado. Es mi forma de practicar cómo se guarda un cambio y cómo se comprueba que las reglas se cumplen.',
+    next: 'Definir una tarea y sus estados. Empezar por guardar y consultar tareas y añadir pruebas de los casos válidos y de error.',
     tags: ['Java', 'Spring Boot', 'Base de datos', 'Tests'],
     code: 'GET /api/tasks',
-    label: 'LÓGICA QUE CONECTA'
+    label: 'PETICIÓN A LA API'
   },
   {
-    number: '02',
     title: 'Dashboard Metrics',
-    subtitle: 'Hacer visibles los datos.',
-    category: 'WEB / IDEA DE PROYECTO',
+    subtitle: 'Un panel de métricas con PHP y MySQL',
+    category: 'Desarrollo web',
     kind: 'metrics',
     description:
-      'Un panel para explorar la conexión entre una interfaz clara, un backend en PHP y una base de datos MySQL. Una oportunidad para practicar la visualización de información y el entorno de ejecución.',
-    next: 'Elegir las métricas, definir su origen y crear una primera vista conectada a datos de prueba.',
+      'Quiero practicar cómo pasan los datos de MySQL a una pantalla en PHP. El reto es que cada métrica se entienda y que su cálculo se pueda comprobar.',
+    next: 'Elegir dos métricas, anotar cómo se calculan y montar una primera pantalla con datos ficticios.',
     tags: ['PHP', 'MySQL', 'Nginx', 'Docker'],
     code: 'data → insight',
-    label: 'INFORMACIÓN CON CONTEXTO'
+    label: 'MÉTRICAS DE EJEMPLO'
   },
   {
-    number: '03',
     title: 'RunningApp',
-    subtitle: 'Cada sesión, un aprendizaje.',
-    category: 'SOFTWARE / IDEA DE PROYECTO',
+    subtitle: 'Un registro de entrenamientos en C#',
+    category: 'Aplicación en C#',
     kind: 'running',
     description:
-      'Una aplicación de registro de entrenamientos para explorar C# a través de un tema cercano. El objetivo inicial: guardar sesiones y consultar el historial de forma sencilla.',
-    next: 'Definir los datos de una sesión y desarrollar las operaciones de registro y consulta.',
+      'Quiero anotar mis entrenamientos y poder consultar las sesiones anteriores. El proyecto me sirve para practicar C# con datos que conozco: fecha, distancia y tiempo de carrera.',
+    next: 'Definir qué datos necesita cada sesión y probar el registro y la consulta del historial.',
     tags: ['C#', 'Modelado', 'Persistencia'],
     code: 'session.add(run)',
-    label: 'CONSTANCIA EN MOVIMIENTO'
+    label: 'REGISTRO DE SESIONES'
   }
 ];
