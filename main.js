@@ -535,7 +535,7 @@ measureNavigation();
     scene.style.transformOrigin = (to.x-frame.left) + 'px ' + (to.y-frame.top) + 'px';
     return 'translate(' + (from.x-to.x) + 'px,' + (from.y-to.y) + 'px) scale(' + start.width / end.width + ')';
   }
-  function showBox(button) {
+  function showBox(button, fromPointer) {
     if (theatre.open) return;
     const arriving = journey && sectionStops().find(stop =>
       scrollSections[stop.index].id === 'tecnologias');
@@ -548,6 +548,7 @@ measureNavigation();
     exitBox.setAttribute('aria-label', 'Cerrar caja de ' + label);
     items.replaceChildren(document.getElementById('toolbox-' + button.dataset.box).content.cloneNode(true));
     theatre.classList.toggle('has-four-tools', items.childElementCount === 4);
+    theatre.classList.toggle('is-pointer-open', fromPointer);
     theatre.showModal();
     root.classList.add('toolbox-open');
     source.classList.add('is-on-stage');
@@ -583,7 +584,11 @@ measureNavigation();
       movement.finished.then(() => theatre.close(), () => {});
     }, 175);
   }
-  document.querySelectorAll('.toolbox-launch').forEach(button => button.addEventListener('click', () => showBox(button)));
+  document.querySelectorAll('.toolbox-launch').forEach(button =>
+    button.addEventListener('click', event => showBox(button, event.detail > 0)));
+  theatre.addEventListener('keydown', event => {
+    if (event.key === 'Tab') theatre.classList.remove('is-pointer-open');
+  });
   exitBox.addEventListener('click', closeBox);
   theatre.addEventListener('click', event => { if (event.target === theatre || event.target === veil) closeBox(); });
   theatre.addEventListener('cancel', event => { event.preventDefault(); closeBox(); });
@@ -594,7 +599,7 @@ measureNavigation();
     movement = null;
     scene.style.removeProperty('transform');
     closing = false;
-    theatre.classList.remove('is-unboxed','is-stage-active','is-toolbox-closing','has-four-tools');
+    theatre.classList.remove('is-unboxed','is-stage-active','is-toolbox-closing','has-four-tools','is-pointer-open');
     root.classList.remove('toolbox-open');
     source?.classList.remove('is-on-stage');
     source?.focus({ preventScroll: true });

@@ -1003,6 +1003,8 @@ html.party-edition { scrollbar-gutter: stable; }
 .toolbox-launch:focus-visible,.toolbox-dismiss:focus-visible {
   outline:3px solid #722c57; outline-offset:3px; border-radius:12px;
 }
+/* Touch may show the autofocus ring even after a tap, notably in iOS webviews. */
+#toolbox-dialog.is-pointer-open .toolbox-dismiss:focus-visible { outline-color:transparent; }
 .toolbox-art {
   position:relative; display:block; width:min(100%,188px);
   aspect-ratio:1 / 1.02; user-select:none; pointer-events:none;
@@ -1121,6 +1123,16 @@ html.party-edition.toolbox-open { overflow:hidden; }
 #toolbox-dialog.has-four-tools .toolbox-reveal li:nth-child(n+3) {
   --reveal-delay:225ms;
   transform-origin:center;
+}
+@media (max-width:620px) {
+  #toolbox-dialog .toolbox-display { --stage-width:min(50vw,36svh,224px); }
+  #toolbox-dialog .toolbox-reveal { gap:8px 4px; }
+  #toolbox-dialog .toolbox-reveal li {
+    font-size:clamp(1.13rem,5.1vw,1.48rem);
+    text-wrap:balance;
+    overflow-wrap:anywhere;
+  }
+  #toolbox-open-title { font-size:clamp(1.5rem,6.1vw,1.8rem); }
 }
 .toolbox-glow {
   position:absolute; z-index:2; left:50%; top:var(--box-mouth);
