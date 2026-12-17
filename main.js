@@ -442,6 +442,113 @@ function stepByWheel(event) {
   startSectionJourney(stops[current].index, next.index, next.start);
 }
 window.addEventListener('wheel', stepByWheel, { passive: false });
+
+// Keep native scrolling for reading. At a section edge, require a deliberate
+// swipe before starting the next snap, rather than letting momentum decide.
+if (partyDeck) {
+  const page = document.documentElement;
+  const footer = document.querySelector('footer');
+  const edgeTolerance = 16;
+  let touch = null;
+  let measureFrame = 0;
+  function touchStops() {
+    const padding = getComputedStyle(page);
+    const topPadding = parseFloat(padding.scrollPaddingTop) || 0;
+    const bottomPadding = parseFloat(padding.scrollPaddingBottom) || 0;
+    const max = Math.max(0, page.scrollHeight - innerHeight);
+    const clamp = y => Math.max(0, Math.min(max, y));
+    return [...scrollSections, footer].map((element, index) => {
+      const top = layoutTop(element);
+      const start = index === 0 ? 0 : element === footer ? max : clamp(top - topPadding);
+      const end = index === 0 || element === footer ? start :
+        Math.max(start, clamp(top + element.offsetHeight - innerHeight + bottomPadding));
+      return { element, start, end };
+    });
+  }
+  function markReadingEnds() {
+    measureFrame = 0;
+    if (!touchDeck.matches) return;
+    for (const { element, start, end } of touchStops()) {
+      if (element.matches('.birthday-card')) element.classList.toggle('has-reading-end', end - start > 24);
+    }
+  }
+  function queueReadingEnds() {
+    if (!measureFrame) measureFrame = requestAnimationFrame(markReadingEnds);
+  }
+  const sizes = new ResizeObserver(queueReadingEnds);
+  scrollSections.forEach(section => {
+    if (section.matches('.birthday-card')) {
+      const stop = document.createElement('span');
+      stop.className = 'touch-reading-end';
+      stop.setAttribute('aria-hidden', 'true');
+      section.append(stop);
+    }
+    sizes.observe(section);
+  });
+  window.addEventListener('resize', queueReadingEnds, { passive: true });
+  touchDeck.addEventListener('change', queueReadingEnds);
+  queueReadingEnds();
+  function clearTouch() {
+    const gesture = touch;
+    touch = null;
+    page.classList.remove('touch-reading');
+    return gesture;
+  }
+  function ready() {
+    return touchDeck.matches && !dialog.open && !page.classList.contains('party-menu-open');
+  }
+  window.addEventListener('touchstart', event => {
+    clearTouch();
+    if (!ready() || event.touches.length !== 1 ||
+        event.target.closest?.('input, textarea, select, [contenteditable], [role="slider"]')) return;
+    const y = window.scrollY, stops = touchStops();
+    const current = stops.findIndex(({start,end}) => y >= start - edgeTolerance && y <= end + edgeTolerance);
+    if (current < 0) return;
+    const here = stops[current];
+    const down = Math.abs(y - here.end) <= edgeTolerance ? stops[current + 1]?.start : null;
+    const up = Math.abs(y - here.start) <= edgeTolerance ? stops[current - 1]?.end : null;
+    const canRead = here.end - here.start > 24;
+    if (up == null && down == null && !canRead) return;
+    const finger = event.touches[0];
+    touch = { id: finger.identifier, x: finger.clientX, y: finger.clientY,
+      origin: y, here, up, down, canRead, reading: false, direction: 0 };
+  }, { passive: true });
+  window.addEventListener('touchmove', event => {
+    if (!touch) return;
+    if (!ready() || event.touches.length !== 1 || !event.cancelable) { clearTouch(); return; }
+    const finger = event.touches[0];
+    const dy = touch.y - finger.clientY, dx = finger.clientX - touch.x;
+    if (!touch.direction) {
+      if (Math.max(Math.abs(dy), Math.abs(dx)) < 4) return;
+      const direction = Math.sign(dy);
+      if (Math.abs(dx) * 1.25 >= Math.abs(dy)) { clearTouch(); return; }
+      if ((direction > 0 ? touch.down : touch.up) == null) {
+        if (!touch.canRead) { clearTouch(); return; }
+        touch.reading = true;
+        page.classList.add('touch-reading');
+      }
+      touch.direction = direction;
+    }
+    event.preventDefault();
+    if (touch.reading) {
+      // Stay within the same card throughout this reading gesture, even on a fast flick.
+      const { origin, here } = touch;
+      window.scrollTo({ top: Math.max(here.start, Math.min(here.end, origin + dy)), behavior: 'instant' });
+    }
+  }, { passive: false });
+  window.addEventListener('touchend', event => {
+    const gesture = clearTouch();
+    if (!gesture?.direction || gesture.reading || !ready() || event.touches.length) return;
+    const finger = [...event.changedTouches].find(point => point.identifier === gesture.id);
+    if (!finger) return;
+    const distance = (gesture.y - finger.clientY) * gesture.direction;
+    const threshold = Math.min(88, Math.max(62, innerHeight * 0.1));
+    if (distance < threshold || distance < Math.abs(finger.clientX - gesture.x) * 1.25) return;
+    const destination = gesture.direction > 0 ? gesture.down : gesture.up;
+    window.scrollTo({ top: destination, behavior: paused ? 'instant' : 'smooth' });
+  }, { passive: true });
+  window.addEventListener('touchcancel', clearTouch, { passive: true });
+}
 document.addEventListener('click', (event) => {
   const link = event.target.closest?.('.hero-scroll, nav a[href^="#"], .logo, .footer-top a[href^="#"]');
   if (!link || (partyDeck && touchDeck.matches) || paused || dialog.open || event.button || event.metaKey || event.ctrlKey ||

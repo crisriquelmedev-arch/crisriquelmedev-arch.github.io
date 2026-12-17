@@ -658,7 +658,10 @@ html.party-edition { scroll-behavior: auto; }
 
 @media (max-width:760px) {
   .party-edition .hero-mark { font-size:clamp(46px,12.5vw,63px); margin-bottom:clamp(13px,3vw,23px); }
-  .party-edition .hero-mark .monogram { transform:translateY(-23px) scale(1.17); }
+  .party-edition .hero-identity {
+    position: relative; inset-block-start: calc(-1 * clamp(14px, 3.5svh, 29px));
+  }
+  .party-edition .hero-mark .monogram { transform:translateY(-31px) scale(1.17); }
   .party-edition .hero-identity .eyebrow {
     text-align:center; text-wrap:balance; width:min(100%,29ch); margin-inline:auto;
   }
@@ -738,6 +741,8 @@ html.party-edition { scroll-behavior: auto; }
   .party-edition.paused :is(.contact-cutout,.cardboard-sticker img) { transition:none; }
 }
 
+.touch-reading-end { display: none; }
+
 /* One native touch scroller. Tall cards remain readable between their edges. */
 @media (hover: none) and (pointer: coarse) {
   html.party-edition {
@@ -745,12 +750,18 @@ html.party-edition { scroll-behavior: auto; }
     scroll-padding-bottom: var(--card-inset);
     overflow-anchor: none;
   }
+  html.party-edition.touch-reading { scroll-snap-type: none; }
   .party-edition .hero { position: relative; top: auto; }
   .party-edition .hero-intro { min-height: calc(100svh - var(--party-header) + 19px); }
   .party-edition .hero,
   .party-edition .birthday-deck > .birthday-card {
     scroll-snap-align: start;
     scroll-snap-stop: always;
+  }
+  .party-edition .birthday-card.has-reading-end { position: relative; }
+  .party-edition .birthday-card.has-reading-end > .touch-reading-end {
+    display: block; position: absolute; inset: auto 0 -1px; height: 1px;
+    pointer-events: none; scroll-snap-align: end; scroll-snap-stop: always;
   }
   .party-edition footer {
     scroll-snap-align: end;
