@@ -23,8 +23,8 @@
     <meta name="twitter:image" content="https://crisriquelmedev-arch.github.io/assets/portfolio-social-birthday.jpg">
     <meta name="twitter:image:alt" content="Portada rosa del portafolio, con Cristian Riquelme escrito en letras de globo.">
     <link rel="icon" type="image/svg+xml" href="assets/cr-mark.svg">
-    <link rel="stylesheet" href="style.css?v=20261215-stable">
-    <link rel="stylesheet" href="birthday.css?v=project-first-1">
+    <link rel="stylesheet" href="style.css?v=perf-1">
+    <link rel="stylesheet" href="birthday.css?v=perf-1">
   </head>
   <body>
     <div class="party-sky" aria-hidden="true"><canvas id="party-stars"></canvas></div>
@@ -75,13 +75,13 @@
             </span></h1>
           </div>
           <a class="hero-scroll hero-cutout" href="#cv" aria-label="Bajar al currículum y redes">
-            <img src="assets/portrait-hero-cardboard.webp" width="1064" height="1478" alt="" fetchpriority="high" decoding="async">
+            <img src="assets/portrait-hero-cardboard.webp" srcset="assets/portrait-hero-cardboard-520.webp 520w, assets/portrait-hero-cardboard.webp 720w" sizes="(max-width: 430px) 170px, (max-width: 760px) 200px, 340px" width="1064" height="1478" alt="" fetchpriority="high" decoding="async">
           </a>
         </div>
       </section>
       <div class="birthday-deck">
         <section class="birthday-card resume-card" id="cv" aria-labelledby="cv-title">
-          <div class="resume-cutout-stage" aria-hidden="true"><img class="resume-cutout" src="assets/portrait-cv-cardboard.webp" width="1064" height="1479" alt="" loading="lazy" decoding="async"></div>
+          <div class="resume-cutout-stage" aria-hidden="true"><img class="resume-cutout" src="assets/portrait-cv-cardboard.webp" srcset="assets/portrait-cv-cardboard-520.webp 520w, assets/portrait-cv-cardboard.webp 719w" sizes="(max-width: 760px) 172px, 320px" width="1064" height="1479" alt="" loading="lazy" decoding="async"></div>
           <div class="resume-intro">
             <h2 id="cv-title">Descúbreme en una descarga<span class="blue">.</span></h2>
             <p>Descarga mi CV o sigue la pista a mis proyectos y a lo que estoy aprendiendo.</p>
@@ -98,7 +98,7 @@
           <div>
             <h2 id="projects-title">Mis proyectos<span class="blue">.</span></h2>
           </div>
-          <p>Tres proyectos de aprendizaje: qué problema quiero resolver y cómo planteo la primera versión. Las ilustraciones son bocetos, no capturas.</p>
+          <p>Tres proyectos propios: dos herramientas de gestión y una web. En cada ficha puedes ver qué problema quería resolver y cómo lo planteé.</p>
         </div>
         <div id="project-list"></div>
         <p id="project-fallback" class="project-fallback">No se han cargado las fichas. <a href="https://github.com/crisriquelmedev-arch">Puedes ver mi perfil de GitHub</a>.</p>
@@ -125,37 +125,80 @@
               <strong>Backend & web</strong>
             </div>
             <div>
-              <span>FORMA DE APRENDER</span>
-              <strong>Construir y probar</strong>
+              <span>EN FORMACIÓN</span>
+              <strong>Java y Spring Boot</strong>
             </div>
           </div>
         </div>
       </section>
       <section class="stack birthday-card" id="tecnologias" aria-labelledby="tech-title">
-        <span class="cardboard-sticker sticker-stack" aria-hidden="true"><img src="assets/sticker-bug-coral.webp" alt="" loading="lazy" decoding="async"></span>
         <div class="stack-heading">
           <h2 id="tech-title">Mi caja de herramientas<span class="blue">.</span></h2>
-          <p>Qué uso para construir y probar y qué quiero aprender después.</p>
+          <p>Pulsa una caja para descubrir qué uso en cada etapa del trabajo.</p>
         </div>
-        <div class="stack-row">
-          <h3>Desarrollo web</h3>
-          <p>HTML · CSS · JavaScript</p>
-        </div>
-        <div class="stack-row">
-          <h3>Programación</h3>
-          <p>Java · PHP · Python</p>
-        </div>
-        <div class="stack-row">
-          <h3>Herramientas</h3>
-          <p>VS Code · Docker · WSL2</p>
-        </div>
-        <div class="stack-row">
-          <h3>Próximos aprendizajes</h3>
-          <p>Spring · APIs · CI/CD</p>
+        <div class="toolbox-grid">
+          <div class="toolbox-case">
+            <button type="button" class="toolbox-launch" aria-haspopup="dialog" aria-controls="toolbox-dialog" data-box="web">
+              <span class="toolbox-art" aria-hidden="true">
+                <img class="toolbox-base" src="assets/toolbox-base.webp" width="600" height="429" alt="" loading="lazy" decoding="async">
+                <img class="toolbox-lid" src="assets/toolbox-lid.webp" width="600" height="308" alt="" loading="lazy" decoding="async">
+              </span>
+              <span class="toolbox-title">Desarrollo web</span>
+            </button>
+            <template id="toolbox-web">
+              <li>Astro</li>
+              <li>React</li>
+              <li>TypeScript</li>
+              <li>CSS</li>
+            </template>
+          </div>
+          <div class="toolbox-case">
+            <button type="button" class="toolbox-launch" aria-haspopup="dialog" aria-controls="toolbox-dialog" data-box="code">
+              <span class="toolbox-art" aria-hidden="true">
+                <img class="toolbox-base" src="assets/toolbox-base.webp" width="600" height="429" alt="" loading="lazy" decoding="async">
+                <img class="toolbox-lid" src="assets/toolbox-lid.webp" width="600" height="308" alt="" loading="lazy" decoding="async">
+              </span>
+              <span class="toolbox-title">Backend y datos</span>
+            </button>
+            <template id="toolbox-code">
+              <li>Node.js + Express</li>
+              <li>PHP + PDO</li>
+              <li>PostgreSQL</li>
+              <li>SQLite</li>
+            </template>
+          </div>
+          <div class="toolbox-case">
+            <button type="button" class="toolbox-launch" aria-haspopup="dialog" aria-controls="toolbox-dialog" data-box="kit">
+              <span class="toolbox-art" aria-hidden="true">
+                <img class="toolbox-base" src="assets/toolbox-base.webp" width="600" height="429" alt="" loading="lazy" decoding="async">
+                <img class="toolbox-lid" src="assets/toolbox-lid.webp" width="600" height="308" alt="" loading="lazy" decoding="async">
+              </span>
+              <span class="toolbox-title">Herramientas</span>
+            </button>
+            <template id="toolbox-kit">
+              <li>Git y GitHub</li>
+              <li>Docker Compose</li>
+              <li>Playwright</li>
+            </template>
+          </div>
+          <div class="toolbox-case">
+            <button type="button" class="toolbox-launch" aria-haspopup="dialog" aria-controls="toolbox-dialog" data-box="ai">
+              <span class="toolbox-art" aria-hidden="true">
+                <img class="toolbox-base" src="assets/toolbox-base.webp" width="600" height="429" alt="" loading="lazy" decoding="async">
+                <img class="toolbox-lid" src="assets/toolbox-lid.webp" width="600" height="308" alt="" loading="lazy" decoding="async">
+              </span>
+              <span class="toolbox-title">Inteligencia artificial</span>
+            </button>
+            <template id="toolbox-ai">
+              <li>Claude</li>
+              <li>Codex</li>
+              <li>Hermes Agents</li>
+            </template>
+          </div>
         </div>
       </section>
       <section class="contact birthday-card" id="contacto" aria-labelledby="contact-title">
-        <div class="contact-cutout-stage" aria-hidden="true"><img class="contact-cutout" src="assets/portrait-cv-cardboard.webp" width="1064" height="1479" alt="" loading="lazy" decoding="async"></div>
+        <div class="contact-cutout-stage" aria-hidden="true"><img class="contact-cutout" src="assets/portrait-cv-cardboard.webp" srcset="assets/portrait-cv-cardboard-520.webp 520w, assets/portrait-cv-cardboard.webp 719w" sizes="(max-width: 760px) 172px, 320px" width="1064" height="1479" alt="" loading="lazy" decoding="async"></div>
         <div>
           <h2 id="contact-title">Hablemos<span class="blue">.</span></h2>
 
@@ -182,22 +225,46 @@
         </div>
       </footer>
     </main>
-    <div class="section-mist" aria-hidden="true"></div>
-    <dialog id="project-dialog" aria-labelledby="dialog-title">
-      <button type="button" class="close" aria-label="Cerrar proyecto">×</button>
-      <span class="kicker" id="dialog-status"></span>
-      <h2 id="dialog-title"></h2>
-      <p id="dialog-description"></p>
-      <h3>El siguiente paso</h3>
-      <p id="dialog-next"></p>
-      <div class="tags" id="dialog-tags"></div>
-      <p class="dialog-note">Ficha de aprendizaje. No incluye enlace a una demo ni al código.</p>
+    <dialog id="project-dialog" aria-labelledby="dialog-title" aria-describedby="dialog-description">
+      <div class="project-dialog-bar">
+        <span class="kicker" id="dialog-status"></span>
+        <button type="button" class="close" aria-label="Cerrar proyecto" autofocus><img src="assets/project-button-close.webp" width="189" height="192" alt="" decoding="async"></button>
+      </div>
+      <div class="project-dialog-body">
+        <h2 id="dialog-title"></h2>
+        <p id="dialog-description"></p>
+        <div class="project-dialog-gallery" id="dialog-gallery" aria-label="Capturas del proyecto"></div>
+        <div class="project-dialog-note">
+          <h3>Sobre esta versión</h3>
+          <p id="dialog-next"></p>
+          <a id="dialog-site" class="project-site-link" target="_blank" rel="noopener noreferrer" hidden>Visitar la web de SoftBrava<span class="sr-only"> (abre en otra pestaña)</span></a>
+          <div class="tags" id="dialog-tags"></div>
+        </div>
+      </div>
     </dialog>
-    <script src="projects.js?v=20261215-projects"></script>
-    <script src="main.js?v=project-first-1"></script>
-    <script src="birthday.js?v=float-1"></script>
-    <script src="birthday-collage.js?v=2"></script>
-    <script src="birthday-stage.js?v=index-1"></script>
-    <script src="birthday-pop.js?v=touch-deck-1"></script>
+    <dialog id="toolbox-dialog" aria-labelledby="toolbox-open-title" aria-describedby="toolbox-hint">
+      <div class="toolbox-veil" aria-hidden="true"></div>
+      <div class="toolbox-scene">
+        <p id="toolbox-hint" class="sr-only">Pulsa la caja o la tecla Escape para cerrarla.</p>
+        <div class="toolbox-display">
+          <span class="toolbox-glow" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></span>
+          <span class="toolbox-confetti" aria-hidden="true"></span>
+          <ul class="toolbox-reveal" id="toolbox-items" role="list"></ul>
+          <button type="button" class="toolbox-dismiss" aria-label="Cerrar caja" autofocus>
+            <span class="toolbox-art" aria-hidden="true">
+              <img class="toolbox-base" src="assets/toolbox-base.webp" width="600" height="429" alt="" decoding="async">
+              <img class="toolbox-lid" src="assets/toolbox-lid.webp" width="600" height="308" alt="" decoding="async">
+            </span>
+          </button>
+        </div>
+        <h3 id="toolbox-open-title"></h3>
+      </div>
+    </dialog>
+    <script src="projects.js?v=perf-1"></script>
+    <script src="main.js?v=perf-1"></script>
+    <script src="birthday.js?v=perf-1"></script>
+    <script src="birthday-collage.js?v=perf-1"></script>
+    <script src="birthday-stage.js?v=perf-1"></script>
+    <script src="birthday-pop.js?v=perf-1"></script>
   </body>
 </html>

@@ -171,58 +171,6 @@ h1 {
   color: var(--on-dark);
 }
 /* The caption and controls sit outside the drawing area. */
-.playground {
-  margin: 0;
-  padding: clamp(12px, 2.2vw, 28px);
-  display: grid;
-  gap: var(--space-4);
-  border: 1px solid var(--line);
-  border-radius: 20px;
-  background: var(--bg);
-}
-.play-caption {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  flex-wrap: wrap;
-  gap: var(--space-3);
-}
-.play-copy h2 {
-  font-size: var(--type-subtitle);
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-}
-.play-copy p {
-  margin-top: 6px;
-  font-size: var(--type-body);
-  color: var(--muted);
-}
-.play-caption button {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: var(--space-2);
-  background: var(--bg);
-  border: 1px solid var(--line);
-  border-radius: 999px;
-  padding: 8px 14px;
-  transition: background-color var(--time-feedback), border-color var(--time-feedback);
-}
-.play-caption button:not(:disabled):hover {
-  background: var(--surface);
-  border-color: var(--muted);
-}
-.play-stage {
-  border-radius: 12px;
-  overflow: hidden;
-  background: var(--surface);
-}
-.playground canvas {
-  width: 100%;
-  height: clamp(152px, 24vw, 280px);
-  display: block;
-  touch-action: pan-y;
-}
 .play-labels {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
@@ -234,19 +182,9 @@ h1 {
   font-size: var(--type-small);
   font-weight: 500;
 }
-.play-hint {
-  color: var(--muted);
-}
-.motion-play,
-.play-hint-touch,
-.play-hint-still,
-.paused .motion-pause,
-.paused .play-hint-mouse,
-.paused .play-hint-touch,
-#motion:disabled svg {
+.play-hint-touch, .play-hint-still, .paused .play-hint-mouse, .paused .play-hint-touch, #motion:disabled svg {
   display: none;
 }
-.paused .motion-play,
 .paused .play-hint-still {
   display: inline;
 }
@@ -290,109 +228,6 @@ h2 {
   padding: 28px 0 50px;
   gap: 7%;
   align-items: center;
-}
-.project-visual {
-  position: relative;
-  height: 285px;
-  overflow: hidden;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--surface);
-  color: var(--ink);
-}
-.project-visual.running {
-  background: var(--surface-dark);
-  color: var(--on-dark);
-}
-.project-visual.running .visual-label {
-  color: var(--muted-dark);
-}
-.project-visual .visual-label {
-  color: var(--muted);
-  position: absolute;
-  bottom: 18px;
-  left: 20px;
-  font: 11px monospace;
-  letter-spacing: 0.07em;
-}
-.code-block {
-  width: 76%;
-  border: 1px solid var(--line);
-  background: var(--bg);
-  border-radius: 6px;
-  box-shadow: 14px 14px 0 color-mix(in srgb, var(--nordic-blue) 10%, transparent);
-  transform: rotate(-7deg);
-  transition: transform 0.5s;
-  padding: 24px;
-  font: clamp(16px, 2vw, 26px) monospace;
-}
-.project:hover .code-block {
-  transform: rotate(0) translateY(-4px);
-}
-.code-block small {
-  display: block;
-  font: 12px monospace;
-  margin-bottom: var(--space-6);
-}
-.code-block .line {
-  display: block;
-  width: 80%;
-  height: 5px;
-  background: var(--line);
-  margin: 14px 0;
-}
-.code-block .line:last-child {
-  width: 45%;
-}
-.bars {
-  height: 150px;
-  width: 65%;
-  display: flex;
-  align-items: flex-end;
-  gap: 12px;
-  border-bottom: 1px solid var(--canvas-secondary);
-  transform: rotate(-6deg);
-  transition: transform 0.5s;
-}
-.bars span {
-  background: var(--muted);
-  flex: 1;
-  height: var(--height);
-}
-.bars span:nth-child(3) {
-  background: var(--blue);
-}
-.project:hover .bars {
-  transform: rotate(0);
-}
-.orbit {
-  width: 175px;
-  height: 175px;
-  border: 1px solid var(--line-dark);
-  border-radius: 50%;
-  display: grid;
-  place-items: center;
-  box-shadow:
-    0 0 0 22px color-mix(in srgb, var(--nordic-sky) 14%, transparent),
-    0 0 0 45px color-mix(in srgb, var(--nordic-sky) 8%, transparent);
-  position: relative;
-}
-.orbit::after {
-  content: '';
-  position: absolute;
-  width: 15px;
-  height: 15px;
-  background: var(--blue-on-dark);
-  border-radius: 50%;
-  top: 17px;
-  right: 17px;
-}
-.orbit span {
-  font:
-    36px 'Space Grotesk',
-    sans-serif;
-  letter-spacing: -2px;
 }
 .project-category {
   font: 11px monospace;
@@ -488,23 +323,6 @@ h2 {
   align-items: flex-end;
   justify-content: space-between;
   margin-bottom: 50px;
-}
-.stack-row {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
-  border-top: 1px solid var(--line);
-  padding: 25px 0;
-  align-items: center;
-  gap: 16px;
-}
-.stack-row h3 {
-  font-size: 25px;
-  letter-spacing: -0.04em;
-  font-weight: 500;
-}
-.stack-row p {
-  font-size: 16px;
-  color: var(--muted);
 }
 footer {
   background: var(--surface-dark);
@@ -657,9 +475,6 @@ dialog .tags {
     gap: 26px;
     padding: 20px 0 35px;
   }
-  .project-visual {
-    height: 250px;
-  }
   .project-category {
     margin-bottom: 12px;
   }
@@ -673,17 +488,6 @@ dialog .tags {
   }
   .about-copy .lead {
     font-size: 22px;
-  }
-  .stack-row {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 10px;
-    padding: 20px 0;
-  }
-  .stack-row p {
-    font-size: 15px;
-  }
-  .stack-row h3 {
-    font-size: 24px;
   }
   .footer-name {
     font-size: clamp(42px, 9vw, 65px);
@@ -778,22 +582,11 @@ nav a::after {
 .stack-heading h2 {
   font-size: clamp(40px, 5.4vw, 80px);
 }
-.project-category,
-.tag,
-.kicker,
-.visual-label,
-.facts span,
-.eyebrow,
-.footer-top,
-.footer-bottom {
+.project-category, .tag, .kicker, .facts span, .eyebrow, .footer-top, .footer-bottom {
   font-size: 12px;
 }
 .project button {
   min-height: 44px;
-}
-.play-caption button {
-  min-height: 44px;
-  font-size: 12px;
 }
 .close {
   width: 44px;
@@ -801,9 +594,6 @@ nav a::after {
 }
 .dialog-open {
   overflow: hidden;
-}
-.project-visual {
-  user-select: none;
 }
 @media (max-width: 700px) {
   header {
@@ -829,9 +619,6 @@ nav a::after {
     font-size: 12px;
     line-height: 1.5;
     flex-wrap: wrap;
-  }
-  .stack-row h3 {
-    font-size: 22px;
   }
   .about-motto {
     margin-top: 25px;
@@ -961,11 +748,6 @@ nav a::after {
   }
 }
 
-.play-caption button:disabled {
-  cursor: default;
-  opacity: 0.65;
-}
-
 /* Contain lateral entrances without creating a horizontal scrollbar. */
 main {
   overflow: clip;
@@ -1016,10 +798,7 @@ main {
   text-wrap: pretty;
 }
 
-.project-category,
-.play-caption,
-.play-hint,
-.dialog-note {
+.project-category, .dialog-note {
   font-family: inherit;
 }
 
@@ -1049,20 +828,14 @@ main {
 body, dialog {
   font-size: var(--type-body);
 }
-.location, .eyebrow, nav a, .play-caption, .play-caption button, .play-hint,
-.kicker, .project-category, .tag, .project-visual .visual-label, .code-block small,
-.facts span, .footer-top, .footer-bottom,
-.email-link > span, .file-type, dialog .dialog-note {
+.location, .eyebrow, nav a, .kicker, .project-category, .tag, .facts span, .footer-top, .footer-bottom, .email-link > span, .file-type, dialog .dialog-note {
   font-size: var(--type-small);
   font-weight: 500;
 }
-.hero-bottom p, .pill, .section-heading p, .stack-heading > p,
-.project-info > p, .project button, .about-copy p:not(.lead), .facts strong,
-.stack-row p, .footer-top a, dialog p, .contact-description {
+.hero-bottom p, .pill, .section-heading p, .stack-heading > p, .project-info > p, .project button, .about-copy p:not(.lead), .facts strong, .footer-top a, dialog p, .contact-description {
   font-size: var(--type-body);
 }
-.asterisk, .code-block, .orbit span, .project h3, .about-copy .lead,
-.about-motto, .stack-row h3, .contact-lead, .email-link strong, dialog h3, .close {
+.asterisk, .project h3, .about-copy .lead, .about-motto, .contact-lead, .email-link strong, dialog h3, .close {
   font-size: var(--type-subtitle);
 }
 .logo, .section-heading h2, .about-title h2, .stack-heading h2, .contact h2,
@@ -1075,18 +848,11 @@ body, dialog {
 button, .pill, nav a, .social-links a, .footer-top a {
   white-space: nowrap;
 }
-.code-block, .orbit span {
-  font-variant-numeric: slashed-zero tabular-nums;
-}
-.project-info, .stack-row > *, .facts > div > * {
+.project-info, .facts > div > * {
   min-width: 0;
 }
-.project-info, .stack-row, .facts, .contact-links, dialog {
+.project-info, .facts, .contact-links, dialog {
   overflow-wrap: anywhere;
-}
-.play-caption button {
-  flex: none;
-  color: var(--ink);
 }
 #motion:disabled {
   color: var(--muted);
@@ -1278,24 +1044,6 @@ button, .pill, nav a, .social-links a, .footer-top a {
   overflow: hidden;
   border-radius: 0;
 }
-.project-media .project-visual {
-  height: calc(100% + 24px);
-  margin-block: -12px;
-}
-.project-media .code-block { padding: 8px 14px; }
-.project-media .code-block small { margin-bottom: 4px; }
-.project-media .code-block .line { height: 3px; margin-block: 4px; }
-.project-media .bars { height: 44%; }
-.project-media .orbit {
-  width: auto;
-  height: 46%;
-  max-height: 110px;
-  min-height: 36px;
-  aspect-ratio: 1;
-  box-shadow: none;
-}
-.project-media .orbit::after { width: 7px; height: 7px; top: 9px; right: 6px; }
-.project-media .visual-label { bottom: 18px; left: 10px; }
 .project-info {
   padding: 0 2px;
 }
@@ -1319,50 +1067,15 @@ button, .pill, nav a, .social-links a, .footer-top a {
   }
 }
 @media (prefers-reduced-motion: no-preference) {
-  .project-visual {
-    translate: 0 var(--project-drift, 0px);
-  }
-  .paused .project-visual { translate: none; }
   .project {
     transition: filter 240ms ease-out;
-  }
-  .project.is-project-muted:not(:focus-within) {
-    filter: blur(2px);
   }
 }
 
 
 /* During modal handoff, the native backdrop is the only layer that blurs. */
-body.clear-card-focus .project {
-  filter: none;
-  transition: none;
-}
 
 /* A soft viewport-wide veil follows the moving seam, without blurring the page. */
-.section-mist {
-  display: none;
-}
-@media (prefers-reduced-motion: no-preference) {
-  .section-mist {
-    display: block;
-    position: fixed;
-    inset: 0;
-    z-index: 18;
-    overflow: hidden;
-    pointer-events: none;
-    opacity: var(--mist-opacity, 0);
-    transition: opacity 140ms linear;
-  }
-  .section-mist::before {
-    content: '';
-    position: absolute;
-    inset: -18%;
-    background:
-      radial-gradient(ellipse at 68% 58%, var(--nordic-mist), transparent 56%),
-      linear-gradient(132deg, transparent 12%, var(--nordic-paper) 38%, var(--nordic-mist) 54%, transparent 82%);
-    transform: translate3d(var(--mist-offset, 0px), 0, 0);
-  }
-}
 
 /* A compact two-column profile, with the key facts under the title. */
 .about {

@@ -9,7 +9,9 @@
   }));
   const rows = Array.from(stage.querySelectorAll('.balloon-word'), row =>
     letters.filter(letter => letter.el.parentNode === row));
-  let raf = 0, last = 0, age = 0, activeUntil = performance.now() + 4700, onScreen = true;
+  let raf = 0, idleTimer = 0, coverFrame = 0, last = 0, age = 0;
+  let activeUntil = performance.now() + 4700, onScreen = true;
+  let width = 0, height = 0, coveredAtY = window.scrollY;
   let entered = false, pointer = null, tapUntil = 0, covered = false;
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -19,9 +21,10 @@
   function measure() {
     // All coordinates are in stage space, independent of animated transforms.
     const origin = stage.getBoundingClientRect();
+    const parent = letters[0]?.el.offsetParent?.getBoundingClientRect() ?? origin;
+    width = stage.clientWidth;
+    height = stage.clientHeight;
     for (const b of letters) {
-      // offsetParent is the heading, whose position is also affected by the original section transition.
-      const parent = b.el.offsetParent?.getBoundingClientRect() ?? origin;
       b.w = b.el.offsetWidth;
       b.h = b.el.offsetHeight;
       b.cx = b.el.offsetLeft + parent.left - origin.left + b.w * .5;
@@ -32,10 +35,6 @@
   function tick(now) {
     raf = 0;
     if (!shouldRun()) { last = 0; return; }
-    if (entered && now >= activeUntil && last && now - last < 28) {
-      raf = requestAnimationFrame(tick);
-      return;
-    }
     const elapsed = last ? Math.min((now - last) / 1000, .09) : 1 / 60;
     const dt = Math.min(elapsed, .032);
     last = now;
@@ -43,8 +42,6 @@
     const t = age;
     const touchExpired = pointer?.touch && now > tapUntil;
     if (touchExpired) pointer = null;
-    const width = stage.clientWidth;
-    const height = stage.clientHeight;
     for (const b of letters) {
       const delay = b.i % 5 * .065 + (b.i >= 8 ? .105 : 0);
       const progress = entered ? 1 : clamp((t - delay) / 1.48, 0, 1);
@@ -116,10 +113,18 @@
       entered = true;
       for (const b of letters) b.el.style.removeProperty('opacity');
     }
-    raf = requestAnimationFrame(tick);
+    if (entered && now >= activeUntil) {
+      // Smooth idle sway at about 30 fps without a second callback just to skip a frame.
+      idleTimer = window.setTimeout(() => {
+        idleTimer = 0;
+        if (shouldRun()) raf = requestAnimationFrame(tick);
+      }, 17);
+    } else raf = requestAnimationFrame(tick);
   }
 
   function update() {
+    clearTimeout(idleTimer);
+    idleTimer = 0;
     cancelAnimationFrame(raf);
     raf = 0;
     last = 0;
@@ -144,17 +149,25 @@
     pointer = { x, y: event.clientY - rect.top, dir: Math.sign(x - (pointer?.x ?? x - 1)) || pointer?.dir || 1, touch };
     activeUntil = performance.now() + 1900;
     if (touch) tapUntil = performance.now() + 180;
+    clearTimeout(idleTimer);
+    idleTimer = 0;
     if (!raf) raf = requestAnimationFrame(tick);
   }
 
   function checkCover() {
+    coverFrame = 0;
+    coveredAtY = window.scrollY;
     const next = !!firstCard && firstCard.getBoundingClientRect().top <= stage.getBoundingClientRect().top + 8;
     if (covered === next) return;
     covered = next;
     if (covered) pointer = null;
     update();
   }
-  window.addEventListener('scroll', checkCover, {passive:true});
+  window.addEventListener('scroll', () => {
+    const y = window.scrollY;
+    if (covered && y >= coveredAtY) { coveredAtY = y; return; }
+    if (!coverFrame) coverFrame = requestAnimationFrame(checkCover);
+  }, {passive:true});
   window.addEventListener('resize', checkCover, {passive:true});
   stage.addEventListener('pointermove', event => { if (event.pointerType !== 'touch') point(event); }, { passive: true });
   stage.addEventListener('pointerleave', () => { if (!pointer?.touch) pointer = null; });

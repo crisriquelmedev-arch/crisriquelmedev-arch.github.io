@@ -1,7 +1,9 @@
 (() => {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
   const touchDeck = matchMedia('(hover: none) and (pointer: coarse)');
-  const allow = () => !motion.matches && !document.body.classList.contains('paused');
+  const root = document.documentElement;
+  const allow = () => !motion.matches && !document.body.classList.contains('paused') &&
+    !root.classList.contains('toolbox-open') && !document.getElementById('project-dialog').open;
   const effects = new Map(), shown = new WeakSet();
   let active = null, armed = false, previousY = window.scrollY, nativeDirection = 1;
 
@@ -92,12 +94,13 @@
     const card = event.target.closest?.('.birthday-card');
     if (card && active?.card !== card) effects.get(card)?.cancel();
   });
-  function stop(){
-    if (allow()) return;
+  function stop(force = false){
+    if (force !== true && allow()) return;
     settle();
     for (const effect of effects.values()) effect.cancel();
     effects.clear();
   }
+  document.addEventListener('portfolio-freeze-cards', () => stop(true));
   motion.addEventListener('change',stop);
   document.addEventListener('portfolio-motion-change',stop);
   window.addEventListener('scroll',()=>{

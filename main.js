@@ -3,18 +3,9 @@ const list = document.getElementById('project-list');
 const projects = window.portfolioProjects ?? [];
 projects.forEach((p, i) => {
   const article = document.createElement('article');
-  article.className = 'project';
-  const visual =
-    p.kind === 'api'
-      ? `<div class="code-block"><small>Petición de ejemplo</small>${p.code}<span class="line"></span><span class="line"></span></div>`
-      : p.kind === 'metrics'
-        ? '<div class="bars">' +
-          [32, 58, 43, 84, 66, 97]
-            .map((h) => `<span style="--height:${h}%"></span>`)
-            .join('') +
-          '</div>'
-        : '<div class="orbit"><span>run();</span></div>';
-  article.innerHTML = `<div class="project-media" aria-hidden="true"><div class="project-visual ${p.kind}">${visual}<span class="visual-label">${p.label}</span></div></div><div class="project-info"><div class="project-category">${p.category}</div><h3>${p.title}</h3><p>${p.subtitle}</p><div class="tags">${p.tags.map((t) => `<span class="tag">${t}</span>`).join('')}</div><button type="button" aria-label="Ver ficha de ${p.title}">Ver ficha <span aria-hidden="true">＋</span></button></div>`;
+  article.className = 'project project--' + p.kind + (i === 0 ? ' project--featured' : '');
+  const detail = p.detailImage ? `<img class="project-shot project-shot--detail" src="${p.detailImage}" alt="${p.detailAlt}" width="366" height="202" loading="lazy" decoding="async">` : '';
+  article.innerHTML = `<figure class="project-media"><div class="project-frames"><img class="project-shot" src="${p.image}" alt="${p.imageAlt}" width="${p.imageWidth}" height="${p.imageHeight}" loading="lazy" decoding="async">${detail}</div><figcaption>${p.caption}</figcaption></figure><div class="project-info"><p class="project-category">${p.category}</p><h3>${p.title}</h3><p class="project-summary">${p.subtitle}</p><div class="tags">${p.tags.map((t) => `<span class="tag">${t}</span>`).join('')}</div><button type="button" aria-label="Ver proyecto: ${p.title}"><img src="assets/project-button-open.webp?v=2" width="560" height="213" alt="" decoding="async"></button></div>`;
   article
     .querySelector('button')
     .addEventListener('click', () => openProject(i));
@@ -23,11 +14,16 @@ projects.forEach((p, i) => {
 document.getElementById('project-fallback').hidden = projects.length > 0;
 const dialog = document.getElementById('project-dialog');
 function openProject(i) {
+  if (dialog.open) return;
   const p = projects[i];
   document.getElementById('dialog-status').textContent = p.category;
   document.getElementById('dialog-title').textContent = p.title;
   document.getElementById('dialog-description').textContent = p.description;
   document.getElementById('dialog-next').textContent = p.next;
+  const site = document.getElementById('dialog-site');
+  if (p.site) site.href = p.site;
+  else site.removeAttribute('href');
+  site.hidden = !p.site;
   document.getElementById('dialog-tags').replaceChildren(
     ...p.tags.map((t) => {
       const s = document.createElement('span');
@@ -36,12 +32,26 @@ function openProject(i) {
       return s;
     })
   );
-  if (dialog.open) return;
-  suppressCardFocus = true;
-  lastDialogCard = document.activeElement?.closest('.project') ?? null;
-  document.body.classList.add('clear-card-focus');
+  const shots = [{ src: p.image, alt: p.imageAlt, width: p.imageWidth, height: p.imageHeight, caption: p.detailImage ? 'Sala · Detalle de la comanda' : p.caption }];
+  if (p.detailImage) shots.push({ src: p.detailImage, alt: p.detailAlt, width: 366, height: 202, caption: 'Cocina · La misma comanda' });
+  const gallery = document.getElementById('dialog-gallery');
+  gallery.classList.toggle('has-two-shots', shots.length === 2);
+  gallery.replaceChildren(...shots.map(({ src, alt, width, height, caption }) => {
+    const figure = document.createElement('figure');
+    const image = new Image();
+    image.src = src;
+    image.alt = alt;
+    image.width = width;
+    image.height = height;
+    image.decoding = 'async';
+    const label = document.createElement('figcaption');
+    label.textContent = caption;
+    figure.append(image, label);
+    return figure;
+  }));
+  document.dispatchEvent(new Event('portfolio-freeze-cards'));
   dialog.showModal();
-  updateProjectPresentation();
+  dialog.scrollTop = 0;
   dialogMotion('open');
 }
 
@@ -147,83 +157,27 @@ const navLinks = [...document.querySelectorAll('nav a')];
 const navSections = navLinks.map((a) =>
   document.querySelector(a.getAttribute('href'))
 );
-const projectLayers = [...document.querySelectorAll('.project')].map((project) => ({
-  project, visual: project.querySelector('.project-visual')
-}));
 let scrollPending = false;
+let currentNavigation;
+let navStops = [];
 
-const focusSurroundings = projectLayers.map(({ project }) => project);
-let mutedContent = new Set();
-let suppressCardFocus = false;
-let lastDialogCard = null;
-
-function updateProjectPresentation() {
-  const height = window.innerHeight;
-  const amount = window.innerWidth <= 760 ? 5 : 10;
-  const centers = projectLayers.map(({ project }) => project.getBoundingClientRect());
-  const readingLine = height * 0.53;
-  const atReadingLine = (rect) =>
-    rect.top + 16 <= readingLine && rect.bottom - 16 >= readingLine;
-  const wide = window.innerWidth >= 1024;
-  const singledOut = wide ? projectLayers.find(({ project }) =>
-    project.matches(':hover')
-  ) ?? projectLayers.find(({ project }) =>
-    project.contains(document.activeElement) && document.activeElement.matches(':focus-visible')
-  ) : null;
-  const active = !paused && !dialog.open && !suppressCardFocus ? (
-    singledOut?.project || projectLayers[centers.findIndex(atReadingLine)]?.project
-  ) : null;
-  // With three cards abreast, keep all three sharp until one is hovered or focused.
-  const muted = new Set(active ? focusSurroundings.filter((el) => {
-    if (el === active || el.contains(document.activeElement) ||
-        (wide && !singledOut && el.classList.contains('project'))) return false;
-    const rect = el.getBoundingClientRect();
-    return rect.bottom > -40 && rect.top < height + 40;
-  }) : []);
-  projectLayers.forEach(({ visual }, index) => {
-    const rect = centers[index];
-    const progress = (height / 2 - (rect.top + rect.height / 2)) / ((height + rect.height) / 2);
-    const shift = paused ? 0 : Math.max(-1, Math.min(1, progress)) * amount;
-    const value = shift.toFixed(2) + 'px';
-    if (visual.style.getPropertyValue('--project-drift') !== value)
-      visual.style.setProperty('--project-drift', value);
-  });
-  for (const el of mutedContent) if (!muted.has(el)) el.classList.remove('is-project-muted');
-  for (const el of muted) if (!mutedContent.has(el)) el.classList.add('is-project-muted');
-  mutedContent = muted;
+function measureNavigation() {
+  navStops = navSections.map(section => ({
+    id: section.id,
+    top: section.id === 'inicio' ? 0 : layoutTop(section)
+  }));
+  updateNavigation();
 }
-
-function onCardPointerChange() {
-  if (window.innerWidth >= 1024) requestAnimationFrame(updateProjectPresentation);
-}
-projectLayers.forEach(({ project }) => {
-  project.addEventListener('pointerenter', onCardPointerChange, { passive: true });
-  project.addEventListener('pointerleave', onCardPointerChange, { passive: true });
-});
-
-// Native close restores focus to the trigger. Keep the cards clear until fresh input.
-function releaseCardFocus(event) {
-  if (!suppressCardFocus || dialog.open || !event.isTrusted) return;
-  if (event.type === 'pointermove' && event.target.closest?.('.project') === lastDialogCard) return;
-  if (event.type === 'keydown' && !['Tab', 'PageUp', 'PageDown', 'ArrowUp', 'ArrowDown'].includes(event.key)) return;
-  suppressCardFocus = false;
-  lastDialogCard = null;
-  document.body.classList.remove('clear-card-focus');
-  requestAnimationFrame(updateProjectPresentation);
-}
-window.addEventListener('pointermove', releaseCardFocus, { passive: true });
-window.addEventListener('wheel', releaseCardFocus, { passive: true });
-window.addEventListener('touchstart', releaseCardFocus, { passive: true });
-document.addEventListener('keydown', releaseCardFocus);
-
 function updateNavigation() {
   scrollPending = false;
-  updateProjectPresentation();
-  let current = null;
-  for (const section of navSections) {
-    if (section.getBoundingClientRect().top <= window.innerHeight * 0.38)
-      current = section.id;
+  const readingLine = window.scrollY + window.innerHeight * .38;
+  let current = 'inicio';
+  for (const stop of navStops) {
+    if (stop.top <= readingLine) current = stop.id;
+    else break;
   }
+  if (currentNavigation === current) return;
+  currentNavigation = current;
   navLinks.forEach((a) => {
     if (a.hash === '#' + current) a.setAttribute('aria-current', 'location');
     else a.removeAttribute('aria-current');
@@ -239,23 +193,22 @@ window.addEventListener(
   },
   { passive: true }
 );
-window.addEventListener('resize', updateNavigation);
+window.addEventListener('resize', measureNavigation);
+const navResize = new ResizeObserver(measureNavigation);
+navSections.forEach(section => navResize.observe(section));
 dialog.addEventListener('close', () =>
   document.body.classList.remove('dialog-open')
 );
 new MutationObserver(() => {
   document.body.classList.toggle('dialog-open', dialog.open);
   if (dialog.open) stopSectionJourney();
-  updateProjectPresentation();
 }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
 
 // A finite animation owns each explicit section jump. Native scroll never leaves a veil behind.
-const partyDeck = document.documentElement.classList.contains('party-edition');
 const touchDeck = matchMedia('(hover: none) and (pointer: coarse)');
 const contentSections = document.querySelectorAll(
   '#cv, #proyectos, #sobre-mi, #tecnologias, #contacto'
 );
-const mist = document.querySelector('.section-mist');
 const scrollSections = [document.querySelector('.hero-intro'), ...contentSections];
 const stopTolerance = 7;
 let journey = null;
@@ -263,17 +216,11 @@ let journeyFrame = 0;
 let wheelGesture = null;
 
 function clearJourneyPaint() {
-  for (const section of scrollSections) {
-    section.style.removeProperty('translate');
-    section.style.removeProperty('opacity');
-  }
-  mist.style.removeProperty('--mist-opacity');
-  mist.style.removeProperty('--mist-offset');
   document.documentElement.classList.remove('section-journey');
 }
 
 function cardTravel(phase, state, progress = 0) {
-  if (!partyDeck || !state) return;
+  if (!state) return;
   document.dispatchEvent(new CustomEvent('portfolio-card-travel', {
     detail: { phase, card: scrollSections[state.toIndex], direction: state.direction, progress }
   }));
@@ -294,17 +241,7 @@ function startSectionJourney(fromIndex, toIndex, destination, endFocus = null, r
   const from = scrollSections[fromIndex];
   const to = scrollSections[toIndex];
   if (!from || !to || from === to) return;
-  const initial = new Map([from, to].map((section) => {
-    const [x = 0, y = 0] = section.style.translate.split(' ').map(value => parseFloat(value) || 0);
-    return [section, [x, y, Number(section.style.opacity || 1)]];
-  }));
   cancelAnimationFrame(journeyFrame);
-  for (const section of scrollSections) {
-    if (section !== from && section !== to) {
-      section.style.removeProperty('translate');
-      section.style.removeProperty('opacity');
-    }
-  }
   const state = {
     fromIndex, toIndex, beginning, destination, returnTo,
     direction: Math.sign(destination - beginning),
@@ -314,30 +251,19 @@ function startSectionJourney(fromIndex, toIndex, destination, endFocus = null, r
   document.documentElement.classList.add('section-journey');
   let first = null;
   cardTravel('start', state);
-  const x = Math.min(116, innerWidth * 0.085);
-  const y = Math.min(64, innerHeight * 0.075);
+  let lastScroll = beginning;
 
   function tick(now) {
     if (journey !== state) return;
     if (paused || dialog.open || document.hidden) { stopSectionJourney(); return; }
     first ??= now;
     const t = Math.min(1, (now - first) / state.duration);
-    const ease = partyDeck ? t * t * t * (t * (6 * t - 15) + 10) : t * t * (3 - 2 * t);
-    const pulse = Math.sin(Math.PI * t);
-    const blend = Math.min(1, t / 0.24);
-    const mix = (a, b) => a + (b - a) * blend;
-    if (!partyDeck) for (const [section, k] of [[from, -pulse * 0.86], [to, pulse]]) {
-      const strength = k * state.direction;
-      const [oldX, oldY, oldOpacity] = initial.get(section);
-      section.style.translate = mix(oldX, x * strength).toFixed(2) + 'px ' +
-        mix(oldY, y * strength).toFixed(2) + 'px';
-      section.style.opacity = mix(oldOpacity, 1 - 0.33 * Math.abs(k)).toFixed(3);
+    const ease = t * t * t * (t * (6 * t - 15) + 10);
+    const top = Math.round(beginning + (destination - beginning) * ease);
+    if (top !== lastScroll) {
+      window.scrollTo({ top, behavior: 'instant' });
+      lastScroll = top;
     }
-    if (!partyDeck) {
-      mist.style.setProperty('--mist-opacity', (0.54 * Math.sin(Math.PI * ease)).toFixed(3));
-      mist.style.setProperty('--mist-offset', (state.direction * (0.5 - ease) * 128).toFixed(2) + 'px');
-    }
-    window.scrollTo({ top: beginning + (destination - beginning) * ease, behavior: 'instant' });
     cardTravel('tick', state, t);
 
     if (t < 1) {
@@ -356,10 +282,8 @@ function startSectionJourney(fromIndex, toIndex, destination, endFocus = null, r
   journeyFrame = requestAnimationFrame(tick);
 }
 
-document.addEventListener('focusin', updateProjectPresentation);
 document.addEventListener('portfolio-motion-change', () => {
   if (paused) stopSectionJourney();
-  updateProjectPresentation();
 });
 window.addEventListener('touchstart', () => { if (journey) stopSectionJourney(); }, { passive: true });
 window.addEventListener('popstate', stopSectionJourney);
@@ -387,7 +311,7 @@ function sectionStops() {
 }
 
 function stepByWheel(event) {
-  if ((partyDeck && touchDeck.matches) || document.documentElement.classList.contains("party-menu-open") || paused || dialog.open || !event.cancelable || event.ctrlKey || event.metaKey ||
+  if (touchDeck.matches || document.documentElement.classList.contains("party-menu-open") || paused || dialog.open || document.documentElement.classList.contains('toolbox-open') || !event.cancelable || event.ctrlKey || event.metaKey ||
       event.altKey || event.shiftKey || !event.deltaY ||
       Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
       event.target.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -445,12 +369,20 @@ window.addEventListener('wheel', stepByWheel, { passive: false });
 
 // Keep native scrolling for reading. At a section edge, require a deliberate
 // swipe before starting the next snap, rather than letting momentum decide.
-if (partyDeck) {
+{
   const page = document.documentElement;
   const footer = document.querySelector('footer');
   const edgeTolerance = 16;
   let touch = null;
-  let measureFrame = 0;
+  let measureFrame = 0, readingFrame = 0, pendingRead = null;
+  function paintReading() {
+    readingFrame = 0;
+    if (pendingRead === null) return;
+    if (Math.abs(window.scrollY - pendingRead) >= 1) {
+      window.scrollTo({ top: pendingRead, behavior: 'instant' });
+    }
+    pendingRead = null;
+  }
   function touchStops() {
     const padding = getComputedStyle(page);
     const topPadding = parseFloat(padding.scrollPaddingTop) || 0;
@@ -491,11 +423,13 @@ if (partyDeck) {
   function clearTouch() {
     const gesture = touch;
     touch = null;
+    if (readingFrame) cancelAnimationFrame(readingFrame);
+    paintReading();
     page.classList.remove('touch-reading');
     return gesture;
   }
   function ready() {
-    return touchDeck.matches && !dialog.open && !page.classList.contains('party-menu-open');
+    return touchDeck.matches && !dialog.open && !page.classList.contains('party-menu-open') && !page.classList.contains('toolbox-open');
   }
   window.addEventListener('touchstart', event => {
     clearTouch();
@@ -533,7 +467,8 @@ if (partyDeck) {
     if (touch.reading) {
       // Stay within the same card throughout this reading gesture, even on a fast flick.
       const { origin, here } = touch;
-      window.scrollTo({ top: Math.max(here.start, Math.min(here.end, origin + dy)), behavior: 'instant' });
+      pendingRead = Math.max(here.start, Math.min(here.end, origin + dy));
+      if (!readingFrame) readingFrame = requestAnimationFrame(paintReading);
     }
   }, { passive: false });
   window.addEventListener('touchend', event => {
@@ -551,7 +486,7 @@ if (partyDeck) {
 }
 document.addEventListener('click', (event) => {
   const link = event.target.closest?.('.hero-scroll, nav a[href^="#"], .logo, .footer-top a[href^="#"]');
-  if (!link || (partyDeck && touchDeck.matches) || paused || dialog.open || event.button || event.metaKey || event.ctrlKey ||
+  if (!link || touchDeck.matches || paused || dialog.open || event.button || event.metaKey || event.ctrlKey ||
       event.shiftKey || event.altKey) return;
   const id = link.hash.slice(1);
   const target = id === 'inicio' ? scrollSections[0] : scrollSections.find(section => section.id === id);
@@ -564,4 +499,105 @@ document.addEventListener('click', (event) => {
   if (location.hash !== link.hash) history.pushState(null, '', link.hash);
   startSectionJourney(start.index, end.index, end.start, event.detail === 0 ? target : null);
 });
-updateNavigation();
+measureNavigation();
+
+// Animate the selected box from its own position into the centre stage.
+{
+  const theatre = document.getElementById('toolbox-dialog');
+  const scene = theatre.querySelector('.toolbox-scene');
+  const veil = theatre.querySelector('.toolbox-veil');
+  const exitBox = theatre.querySelector('.toolbox-dismiss');
+  const stageArt = exitBox.querySelector('.toolbox-art');
+  const items = theatre.querySelector('#toolbox-items');
+  const confetti = theatre.querySelector('.toolbox-confetti');
+  const palette = ['#d34771','#e8a82d','#8858ad','#469485','#ee8367','#ffcf59'];
+  // One short burst; translate and fade only, so it does not shift the layout.
+  const paths = [[-121,-76],[-105,-116],[-85,-53],[-73,-133],[-55,-91],[-35,-144],[-22,-108],[-5,-153],
+    [16,-125],[24,-80],[43,-143],[64,-105],[81,-70],[100,-117],[123,-66]];
+  confetti.replaceChildren(...paths.map(([x,y], i) => {
+    const piece = document.createElement('i');
+    const ink = palette[i % palette.length];
+    const spin = (i % 2 ? 1 : -1) * (180 + (i % 5) * 55);
+    piece.style.cssText = '--dx:' + x + 'px;--dy:' + y + 'px;--spin:' + spin +
+      'deg;--delay:' + (i % 5) * 17 + 'ms;--paper:' + ink;
+    if (i % 3 === 0) piece.classList.add('is-dot');
+    return piece;
+  }));
+  const heading = theatre.querySelector('#toolbox-open-title');
+  const root = document.documentElement;
+  let source = null, movement = null, closing = false, liftTimer = 0, returnTimer = 0;
+  const centre = rect => ({ x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 });
+  function flightPose() {
+    const start = source.querySelector('.toolbox-art').getBoundingClientRect();
+    const end = stageArt.getBoundingClientRect();
+    const frame = scene.getBoundingClientRect();
+    const from = centre(start), to = centre(end);
+    scene.style.transformOrigin = (to.x-frame.left) + 'px ' + (to.y-frame.top) + 'px';
+    return 'translate(' + (from.x-to.x) + 'px,' + (from.y-to.y) + 'px) scale(' + start.width / end.width + ')';
+  }
+  function showBox(button) {
+    if (theatre.open) return;
+    const arriving = journey && sectionStops().find(stop =>
+      scrollSections[stop.index].id === 'tecnologias');
+    stopSectionJourney();
+    if (arriving) window.scrollTo({ top: arriving.start, behavior: 'instant' });
+    document.dispatchEvent(new Event('portfolio-freeze-cards'));
+    source = button;
+    const label = button.querySelector('.toolbox-title').textContent.trim();
+    heading.textContent = label;
+    exitBox.setAttribute('aria-label', 'Cerrar caja de ' + label);
+    items.replaceChildren(document.getElementById('toolbox-' + button.dataset.box).content.cloneNode(true));
+    theatre.classList.toggle('has-four-tools', items.childElementCount === 4);
+    theatre.showModal();
+    root.classList.add('toolbox-open');
+    source.classList.add('is-on-stage');
+    // Establish the transparent backdrop first, then fade it in.
+    getComputedStyle(veil).opacity;
+    theatre.classList.add('is-stage-active');
+    if (!paused && scene.animate) {
+      movement = scene.animate([{transform:flightPose(),opacity:.86},{transform:'none',opacity:1}],
+        {duration:420,easing:'cubic-bezier(.22,.72,.24,1)'});
+      liftTimer = window.setTimeout(() => theatre.classList.add('is-unboxed'),280);
+    } else theatre.classList.add('is-unboxed');
+  }
+  function closeBox() {
+    if (!theatre.open || closing) return;
+    closing = true;
+    clearTimeout(liftTimer);
+    theatre.classList.add('is-toolbox-closing');
+    theatre.classList.remove('is-unboxed');
+    const pose = getComputedStyle(scene).transform;
+    movement?.cancel();
+    if (paused || !scene.animate || !source) { theatre.close(); return; }
+    // Let the lid settle before flying back. Keep the backdrop alive until
+    // the animated box exactly reaches the artwork still reserved in the grid.
+    scene.style.transform = pose;
+    returnTimer = window.setTimeout(() => {
+      if (!theatre.open) return;
+      if (paused) { theatre.close(); return; }
+      scene.style.removeProperty('transform');
+      const destination = flightPose();
+      theatre.classList.remove('is-stage-active');
+      movement = scene.animate([{transform:pose,opacity:1},{transform:destination,opacity:1}],
+        {duration:460,easing:'cubic-bezier(.44,.04,.32,1)',fill:'forwards'});
+      movement.finished.then(() => theatre.close(), () => {});
+    }, 175);
+  }
+  document.querySelectorAll('.toolbox-launch').forEach(button => button.addEventListener('click', () => showBox(button)));
+  exitBox.addEventListener('click', closeBox);
+  theatre.addEventListener('click', event => { if (event.target === theatre || event.target === veil) closeBox(); });
+  theatre.addEventListener('cancel', event => { event.preventDefault(); closeBox(); });
+  theatre.addEventListener('close', () => {
+    clearTimeout(liftTimer);
+    clearTimeout(returnTimer);
+    movement?.cancel();
+    movement = null;
+    scene.style.removeProperty('transform');
+    closing = false;
+    theatre.classList.remove('is-unboxed','is-stage-active','is-toolbox-closing','has-four-tools');
+    root.classList.remove('toolbox-open');
+    source?.classList.remove('is-on-stage');
+    source?.focus({ preventScroll: true });
+    source = null;
+  });
+}
