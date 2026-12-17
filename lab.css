@@ -1,0 +1,129 @@
+.party-edition .birthday-deck > #geometria.playground,
+#geometria.playground {
+  --lab-ink: #fff1f4;
+  --lab-muted: #e1b9cc;
+  --lab-accent: #ffb1c9;
+  --lab-edge: #714359;
+  color: var(--lab-ink);
+  background: linear-gradient(148deg, #392035, #220f22 53%, #190e1c);
+  border-color: var(--lab-edge);
+  box-shadow: inset 0 1px 0 #fdb4ce26, 0 8px 0 -4px #6836509e, 0 24px 56px #58223d2b;
+  padding: clamp(18px, 3.8vw, 52px);
+  display: grid;
+  align-content: center;
+  gap: clamp(14px, 2.2vw, 25px);
+  min-width: 0;
+}
+#geometria .play-caption { margin: 0; }
+#geometria .play-copy h2 { font-size: clamp(2rem, 5.4vw, 4.65rem); }
+#geometria .play-copy h2 span { color: var(--lab-accent); }
+#geometria .play-copy p { margin-top: 6px; color: var(--lab-muted); }
+#geometria .lab-stage {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  display: grid;
+  place-items: center;
+  grid-template: minmax(0, 1fr) / minmax(0, 1fr);
+  height: clamp(292px, 52svh, 510px);
+  border: 1px solid #e6a1ba38;
+  border-radius: clamp(13px, 2.5vw, 24px);
+  background:
+    radial-gradient(ellipse at 47% 45%, #a34a6c45, transparent 53%),
+    radial-gradient(ellipse at 51% 69%, #582b50, transparent 70%),
+    #210f24;
+  touch-action: pan-y pinch-zoom;
+  user-select: none;
+}
+#geometria .lab-stage::before {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  left: 50%;
+  bottom: 8%;
+  width: min(80%, 390px);
+  height: 15%;
+  transform: translateX(-50%);
+  background: radial-gradient(ellipse, #0e0613c4, transparent 70%);
+  pointer-events: none;
+}
+#geometria .lab-stage[data-renderer="webgl"] { cursor: grab; }
+#geometria .lab-stage.is-dragging { cursor: grabbing; }
+#geometria .lab-stage canvas {
+  display: block;
+  width: min(100%, 590px);
+  height: 100%;
+  min-height: 0;
+  grid-area: 1 / 1;
+  pointer-events: none;
+}
+#geometria .lab-stage:not([data-renderer="webgl"]) canvas { visibility: hidden; }
+#geometria .lab-poster {
+  grid-area: 1 / 1;
+  display: block;
+  width: min(100%, 590px);
+  height: 100%;
+  max-height: 100%;
+  object-fit: contain;
+  pointer-events: none;
+}
+#geometria .lab-stage[data-renderer="webgl"] .lab-poster { visibility: hidden; }
+#geometria .lab-toolbar,
+#geometria .lab-view {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+#geometria .lab-toolbar { justify-content: space-between; }
+#geometria .lab-view { justify-content: center; }
+#geometria .lab-shapes {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 5px;
+  min-inline-size: 0;
+  margin: 0;
+  padding: 4px;
+  border: 1px solid var(--lab-edge);
+  border-radius: 999px;
+  background: #210f22;
+}
+#geometria .lab-toolbar button {
+  min-height: 44px;
+  border: 1px solid transparent;
+  background: transparent;
+  color: var(--lab-ink);
+  border-radius: 999px;
+  padding: 6px 15px;
+  font-size: .9rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+#geometria .lab-view button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  border-color: var(--lab-edge);
+}
+#geometria .lab-toolbar button:not(:disabled):hover { background: #573048; }
+#geometria .lab-shapes button[aria-pressed="true"] {
+  background: #ffc0d1;
+  border-color: #ffe0e8;
+  color: #38192d;
+}
+#geometria .lab-shapes button[aria-pressed="true"]:hover { background: #ffcfde; }
+#geometria .lab-toolbar button:disabled { opacity: .7; cursor: default; }
+#geometria :focus-visible { outline: 2px solid #ffd4e0; outline-offset: 3px; }
+#geometria .lab-stage:focus-visible { outline-offset: -5px; }
+#geometria .lab-tech { color: var(--lab-muted); font: .78rem/1.35 'DM Sans', sans-serif; }
+@media (max-width: 760px) {
+  #geometria .lab-stage { height: clamp(245px, 75vw, 390px); }
+  #geometria .lab-toolbar { flex-direction: column; align-items: stretch; }
+  #geometria .lab-shapes { width: min(100%, 410px); align-self: center; }
+  #geometria .lab-view button { padding-inline: 10px; font-size: .81rem; }
+  #geometria .lab-tech { text-align: center; }
+}
+@media (pointer: coarse) {
+  #geometria .lab-stage[data-renderer="webgl"] { cursor: auto; }
+}

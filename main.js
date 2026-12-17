@@ -117,48 +117,23 @@ function clock() {
 clock();
 setInterval(clock, 60000);
 document.getElementById('year').textContent = new Date().getFullYear();
-const palette = getComputedStyle(document.documentElement);
-const sceneColors = {
-  grid: palette.getPropertyValue('--canvas-grid').trim(),
-  ink: palette.getPropertyValue('--ink').trim(),
-  secondary: palette.getPropertyValue('--canvas-secondary').trim(),
-  accent: palette.getPropertyValue('--blue').trim()
-};
-const canvas = document.getElementById('objects'),
-  ctx = canvas.getContext('2d'),
-  reduce = matchMedia('(prefers-reduced-motion: reduce)');
-let paused = reduce.matches,
-  pausedByUser = false,
-  visible = true,
-  frame = 0,
-  lastTime = 0,
-  w = 1,
-  h = 1,
-  dots = new Path2D(),
-  phase = 0,
-  scrollPhase = 0,
-  scrollTarget = 0,
-  pointer = { x: 0, y: 0 },
-  target = { x: 0, y: 0 };
+const reduce = matchMedia('(prefers-reduced-motion: reduce)');
+let paused = reduce.matches;
+let pausedByUser = false;
 const motion = document.getElementById('motion');
 const motionLabel = document.getElementById('motion-label');
+
 function sync() {
   paused = pausedByUser || reduce.matches;
-  if (paused && frame) {
-    cancelAnimationFrame(frame);
-    frame = 0;
-  }
-  lastTime = 0;
   motionLabel.textContent = reduce.matches
     ? 'Movimiento reducido'
     : paused
       ? 'Activar movimiento'
       : 'Pausar movimiento';
   motion.disabled = reduce.matches;
+  motion.setAttribute('aria-pressed', String(paused));
   document.body.classList.toggle('paused', paused);
   document.dispatchEvent(new Event('portfolio-motion-change'));
-  updateSceneScroll();
-  if (!paused && visible && !document.hidden) schedule();
 }
 sync();
 motion.onclick = () => {
@@ -166,134 +141,6 @@ motion.onclick = () => {
   sync();
 };
 reduce.addEventListener('change', sync);
-function resize() {
-  const r = canvas.getBoundingClientRect();
-  w = r.width;
-  h = r.height;
-  const d = Math.min(devicePixelRatio || 1, 2);
-  canvas.width = Math.round(w * d);
-  canvas.height = Math.round(h * d);
-  ctx.setTransform(d, 0, 0, d, 0, 0);
-  dots = new Path2D();
-  for (let x = 22; x < w; x += 30)
-    for (let y = 23; y < h; y += 30) {
-      dots.moveTo(x + 0.7, y);
-      dots.arc(x, y, 0.7, 0, Math.PI * 2);
-    }
-  updateSceneScroll();
-  schedule();
-}
-function updateSceneScroll() {
-  if (paused || reduce.matches) return;
-  const rect = canvas.getBoundingClientRect();
-  const distance = window.innerHeight / 2 - (rect.top + rect.height / 2);
-  const strength = window.innerWidth <= 700 ? 0.45 : 0.9;
-  scrollTarget =
-    Math.max(-1, Math.min(1, distance / window.innerHeight)) * strength;
-  if (visible && !document.hidden) schedule();
-}
-new ResizeObserver(resize).observe(canvas);
-function aimScene(e) {
-  if (paused || !w || !h) return;
-  const r = canvas.getBoundingClientRect();
-  target = {
-    x: (e.clientX - r.left) / w - 0.5,
-    y: (e.clientY - r.top) / h - 0.5
-  };
-}
-canvas.addEventListener('pointermove', aimScene, { passive: true });
-canvas.addEventListener('pointerdown', aimScene, { passive: true });
-canvas.addEventListener('pointerleave', (e) => {
-  if (e.pointerType === 'mouse') target = { x: 0, y: 0 };
-}, { passive: true });
-canvas.addEventListener('pointercancel', () => (target = { x: 0, y: 0 }), { passive: true });
-// The meshes never change; compute their vertices once, not every frame.
-const makeRing = (samples, point) =>
-  Array.from({ length: samples + 1 }, (_, step) => point((step / samples) * Math.PI * 2));
-const sphere = Array.from({ length: 10 }, (_, j) => {
-  const latitude = (j / 10) * Math.PI;
-  const c = Math.cos(latitude), s = Math.sin(latitude);
-  return makeRing(70, (a) => [Math.cos(a) * c, Math.sin(a), Math.cos(a) * s]);
-});
-const rings = Array.from({ length: 15 }, (_, j) => {
-  const r = 0.63 + j * 0.027;
-  return makeRing(80, (a) => [Math.cos(a) * r, Math.sin(a) * r, (j - 7) * 0.032]);
-});
-const cube = [-1, 1].flatMap((x) =>
-  [-1, 1].flatMap((y) => [-1, 1].map((z) => [x, y, z]))
-);
-const cubeEdges = cube.flatMap((v, i) =>
-  cube.flatMap((other, j) =>
-    j > i && v.filter((value, k) => value !== other[k]).length === 1 ? [[i, j]] : []
-  )
-);
-function projector(a, cx, cy, size) {
-  const ca = Math.cos(a), sa = Math.sin(a);
-  const cb = Math.cos(a * 0.53), sb = Math.sin(a * 0.53);
-  return ([x, y, z]) => {
-    const u = x * ca - z * sa;
-    const v = x * sa + z * ca;
-    const yy = y * cb - v * sb;
-    const zz = y * sb + v * cb;
-    const k = size * 3.8 / (3.8 + zz);
-    return [cx + u * k, cy + yy * k];
-  };
-}
-function line(points, color, width = 1) {
-  ctx.beginPath();
-  points.forEach((p, i) => (i ? ctx.lineTo(...p) : ctx.moveTo(...p)));
-  ctx.strokeStyle = color;
-  ctx.lineWidth = width;
-  ctx.stroke();
-}
-function draw(time) {
-  frame = 0;
-  const delta = lastTime ? Math.min((time - lastTime) / 16.667, 2) : 1;
-  lastTime = time;
-  if (!paused) {
-    phase += 0.005 * delta;
-    pointer.x += (target.x - pointer.x) * 0.04;
-    pointer.y += (target.y - pointer.y) * 0.04;
-    scrollPhase += (scrollTarget - scrollPhase) * 0.08 * delta;
-  }
-  ctx.clearRect(0, 0, w, h);
-  const s = Math.min(w * 0.116, h * 0.32),
-    a = phase + pointer.x * 0.9 + scrollPhase,
-    b = pointer.y * 22;
-  ctx.fillStyle = sceneColors.grid;
-  ctx.fill(dots);
-  const projectSphere = projector(a, w / 6, h * 0.5 + b, s);
-  const projectCube = projector(-a * 0.7, w / 2, h * 0.5 - b, s * 0.77);
-  const projectRings = projector(a * 0.5 + 0.6, w * 5 / 6, h * 0.5 + b, s * 1.08);
-  sphere.forEach((vertices) => line(vertices.map(projectSphere), sceneColors.accent, 0.9));
-  const pp = cube.map(projectCube);
-  cubeEdges.forEach(([i, j]) => line([pp[i], pp[j]], sceneColors.ink, 1.4));
-  rings.forEach((vertices, j) => {
-    line(vertices.map(projectRings), j % 3 === 0 ? sceneColors.accent : sceneColors.secondary);
-  });
-  if (!paused && visible && !document.hidden) schedule();
-}
-function schedule() {
-  if (!frame) frame = requestAnimationFrame(draw);
-}
-new IntersectionObserver(
-  (entries) => {
-    visible = entries[0].isIntersecting;
-    if (visible && !paused && !document.hidden) {
-      lastTime = 0;
-      schedule();
-    }
-  },
-  { threshold: 0 }
-).observe(canvas);
-document.addEventListener('visibilitychange', () => {
-  if (!document.hidden && visible && !paused) {
-    lastTime = 0;
-    schedule();
-  }
-});
-resize();
-schedule();
 
 // Keep the menu aligned with the section being read, without changing the URL on scroll.
 const navLinks = [...document.querySelectorAll('nav a')];
@@ -371,7 +218,6 @@ document.addEventListener('keydown', releaseCardFocus);
 
 function updateNavigation() {
   scrollPending = false;
-  updateSceneScroll();
   updateProjectPresentation();
   let current = null;
   for (const section of navSections) {
@@ -404,8 +250,9 @@ new MutationObserver(() => {
 }).observe(dialog, { attributes: true, attributeFilter: ['open'] });
 
 // A finite animation owns each explicit section jump. Native scroll never leaves a veil behind.
+const partyDeck = document.documentElement.classList.contains('party-edition');
 const contentSections = document.querySelectorAll(
-  '#geometria, #proyectos, #sobre-mi, #tecnologias, #contacto'
+  '#cv, #geometria, #proyectos, #sobre-mi, #tecnologias, #contacto'
 );
 const mist = document.querySelector('.section-mist');
 const scrollSections = [document.querySelector('.hero-intro'), ...contentSections];
@@ -424,7 +271,15 @@ function clearJourneyPaint() {
   document.documentElement.classList.remove('section-journey');
 }
 
+function cardTravel(phase, state, progress = 0) {
+  if (!partyDeck || !state) return;
+  document.dispatchEvent(new CustomEvent('portfolio-card-travel', {
+    detail: { phase, card: scrollSections[state.toIndex], direction: state.direction, progress }
+  }));
+}
+
 function stopSectionJourney() {
+  cardTravel('cancel', journey);
   cancelAnimationFrame(journeyFrame);
   journeyFrame = 0;
   journey = null;
@@ -432,7 +287,7 @@ function stopSectionJourney() {
   clearJourneyPaint();
 }
 
-function startSectionJourney(fromIndex, toIndex, destination, endFocus = null) {
+function startSectionJourney(fromIndex, toIndex, destination, endFocus = null, returnTo = window.scrollY) {
   const beginning = window.scrollY;
   if (Math.abs(beginning - destination) < 2) return;
   const from = scrollSections[fromIndex];
@@ -450,13 +305,14 @@ function startSectionJourney(fromIndex, toIndex, destination, endFocus = null) {
     }
   }
   const state = {
-    fromIndex, toIndex, beginning, destination,
+    fromIndex, toIndex, beginning, destination, returnTo,
     direction: Math.sign(destination - beginning),
     duration: Math.min(780, Math.max(510, 430 + Math.abs(destination - beginning) * 0.30))
   };
   journey = state;
   document.documentElement.classList.add('section-journey');
   let first = null;
+  cardTravel('start', state);
   const x = Math.min(116, innerWidth * 0.085);
   const y = Math.min(64, innerHeight * 0.075);
 
@@ -465,24 +321,28 @@ function startSectionJourney(fromIndex, toIndex, destination, endFocus = null) {
     if (paused || dialog.open || document.hidden) { stopSectionJourney(); return; }
     first ??= now;
     const t = Math.min(1, (now - first) / state.duration);
-    const ease = t * t * (3 - 2 * t);
+    const ease = partyDeck ? t * t * t * (t * (6 * t - 15) + 10) : t * t * (3 - 2 * t);
     const pulse = Math.sin(Math.PI * t);
     const blend = Math.min(1, t / 0.24);
     const mix = (a, b) => a + (b - a) * blend;
-    for (const [section, k] of [[from, -pulse * 0.86], [to, pulse]]) {
+    if (!partyDeck) for (const [section, k] of [[from, -pulse * 0.86], [to, pulse]]) {
       const strength = k * state.direction;
       const [oldX, oldY, oldOpacity] = initial.get(section);
       section.style.translate = mix(oldX, x * strength).toFixed(2) + 'px ' +
         mix(oldY, y * strength).toFixed(2) + 'px';
       section.style.opacity = mix(oldOpacity, 1 - 0.33 * Math.abs(k)).toFixed(3);
     }
-    mist.style.setProperty('--mist-opacity', (0.54 * Math.sin(Math.PI * ease)).toFixed(3));
-    mist.style.setProperty('--mist-offset', (state.direction * (0.5 - ease) * 128).toFixed(2) + 'px');
+    if (!partyDeck) {
+      mist.style.setProperty('--mist-opacity', (0.54 * Math.sin(Math.PI * ease)).toFixed(3));
+      mist.style.setProperty('--mist-offset', (state.direction * (0.5 - ease) * 128).toFixed(2) + 'px');
+    }
     window.scrollTo({ top: beginning + (destination - beginning) * ease, behavior: 'instant' });
+    cardTravel('tick', state, t);
 
     if (t < 1) {
       journeyFrame = requestAnimationFrame(tick);
     } else {
+      cardTravel('finish', state, 1);
       journey = null;
       journeyFrame = 0;
       clearJourneyPaint();
@@ -526,7 +386,7 @@ function sectionStops() {
 }
 
 function stepByWheel(event) {
-  if (paused || dialog.open || !event.cancelable || event.ctrlKey || event.metaKey ||
+  if (document.documentElement.classList.contains("party-menu-open") || paused || dialog.open || !event.cancelable || event.ctrlKey || event.metaKey ||
       event.altKey || event.shiftKey || !event.deltaY ||
       Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
       event.target.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -539,7 +399,7 @@ function stepByWheel(event) {
     if (direction !== journey.direction && Math.abs(y - journey.beginning) > stopTolerance) {
       const movement = journey;
       wheelGesture = { direction, time: now };
-      startSectionJourney(movement.toIndex, movement.fromIndex, movement.beginning);
+      startSectionJourney(movement.toIndex, movement.fromIndex, movement.returnTo, null, movement.destination);
     } else {
       wheelGesture = { direction, time: now };
     }
