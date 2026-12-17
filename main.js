@@ -253,7 +253,7 @@ new MutationObserver(() => {
 const partyDeck = document.documentElement.classList.contains('party-edition');
 const touchDeck = matchMedia('(hover: none) and (pointer: coarse)');
 const contentSections = document.querySelectorAll(
-  '#cv, #geometria, #proyectos, #sobre-mi, #tecnologias, #contacto'
+  '#cv, #proyectos, #sobre-mi, #tecnologias, #contacto'
 );
 const mist = document.querySelector('.section-mist');
 const scrollSections = [document.querySelector('.hero-intro'), ...contentSections];

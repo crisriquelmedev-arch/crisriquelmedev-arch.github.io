@@ -24,8 +24,7 @@
     <meta name="twitter:image:alt" content="Portada rosa del portafolio, con Cristian Riquelme escrito en letras de globo.">
     <link rel="icon" type="image/svg+xml" href="assets/cr-mark.svg">
     <link rel="stylesheet" href="style.css?v=20261215-stable">
-    <link rel="stylesheet" href="birthday.css?v=touch-deck-4">
-    <link rel="stylesheet" href="lab.css">
+    <link rel="stylesheet" href="birthday.css?v=project-first-1">
   </head>
   <body>
     <div class="party-sky" aria-hidden="true"><canvas id="party-stars"></canvas></div>
@@ -39,7 +38,6 @@
         <span class="cardboard-sticker sticker-nav" aria-hidden="true"><img src="assets/sticker-browser.webp" alt="" loading="lazy" decoding="async"></span>
         <a class="menu-home" href="#inicio">Inicio</a>
         <a href="#cv">CV y redes</a>
-        <a href="#geometria">Laboratorio visual</a>
         <a href="#proyectos">Mis proyectos</a>
         <a href="#sobre-mi">Mi historia</a>
         <a href="#tecnologias">Mis herramientas</a>
@@ -94,38 +92,6 @@
             <a class="resume-link resume-link--github" href="https://github.com/crisriquelmedev-arch" target="_blank" rel="noopener noreferrer"><span class="resume-balloon"><svg viewBox="0 0 16 16" aria-hidden="true"><path fill="currentColor" d="M8 0C3.58 0 0 3.58 0 8a8 8 0 0 0 5.47 7.59c.4.07.55-.17.55-.38v-1.49c-2.23.48-2.7-.95-2.7-.95-.36-.93-.89-1.18-.89-1.18-.73-.5.06-.49.06-.49.8.06 1.22.82 1.22.82.72 1.22 1.88.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.65-.89-3.65-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.01.08-2.12 0 0 .67-.21 2.2.82A7.7 7.7 0 0 1 8 3.84c.68 0 1.36.09 2 .27 1.53-1.03 2.2-.82 2.2-.82.44 1.11.16 1.92.08 2.12.51.56.82 1.28.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48v2.22c0 .21.15.46.55.38A8 8 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg></span><span>GitHub<span class="sr-only"> (abre en otra pestaña)</span></span></a>
           </div>
         </section>
-        <figure id="geometria" class="playground birthday-card" aria-labelledby="play-title">
-          <figcaption class="play-caption">
-            <div class="play-copy">
-              <h2 id="play-title">Laboratorio visual<span>.</span></h2>
-              <p id="lab-instruction">Elige otra forma para ver su vista estática.</p>
-            </div>
-          </figcaption>
-          <div class="lab-stage" data-renderer="static" role="group" aria-label="Escultura de luz" aria-describedby="lab-keys">
-            <img class="lab-poster" src="assets/lab-esfera.webp" alt="" width="580" height="580" loading="lazy" decoding="async">
-            <canvas id="objects" width="1" height="1" aria-hidden="true"></canvas>
-          </div>
-          <p id="lab-keys" class="sr-only">Usa las flechas del teclado para girar la pieza.</p>
-          <div class="lab-toolbar">
-            <fieldset class="lab-shapes" disabled>
-              <legend class="sr-only">Forma de la escultura</legend>
-              <button type="button" aria-pressed="true" aria-controls="objects">Esfera</button>
-              <button type="button" aria-pressed="false" aria-controls="objects">Cubo</button>
-              <button type="button" aria-pressed="false" aria-controls="objects">Anillos</button>
-            </fieldset>
-            <div class="lab-view">
-              <button id="lab-reset" type="button" aria-controls="objects" disabled>Restablecer vista</button>
-              <button id="motion" type="button" aria-label="Pausa del movimiento" aria-pressed="false" aria-controls="objects name-balloons">
-                <svg viewBox="0 0 16 16" width="16" height="16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-                  <path class="motion-pause" d="M5 4v8m6-8v8"></path>
-                  <path class="motion-play" d="m6 3.5 6 4.5-6 4.5z"></path>
-                </svg>
-                <span id="motion-label">Pausar movimiento</span>
-              </button>
-            </div>
-          </div>
-          <p id="lab-tech" class="lab-tech">Vista estática · render de WebGL2</p>
-        </figure>
       <section id="proyectos" class="projects birthday-card" aria-labelledby="projects-title">
         <span class="cardboard-sticker sticker-projects" aria-hidden="true"><img src="assets/sticker-laptop.webp" alt="" loading="lazy" decoding="async"></span>
         <div class="section-heading">
@@ -207,6 +173,7 @@
       <footer>
         <div class="footer-top">
           <a href="#inicio">Volver al inicio</a>
+          <button id="motion" class="footer-motion" type="button" aria-label="Pausa del movimiento" aria-pressed="false"><span id="motion-label">Pausar movimiento</span></button>
         </div>
         <p class="footer-name">Cristian<span> Riquelme</span><i aria-hidden="true">✳</i></p>
         <div class="footer-bottom">
@@ -227,8 +194,7 @@
       <p class="dialog-note">Ficha de aprendizaje. No incluye enlace a una demo ni al código.</p>
     </dialog>
     <script src="projects.js?v=20261215-projects"></script>
-    <script src="main.js?v=touch-deck-2"></script>
-    <script type="module" src="lab-scene.js"></script>
+    <script src="main.js?v=project-first-1"></script>
     <script src="birthday.js?v=float-1"></script>
     <script src="birthday-collage.js?v=2"></script>
     <script src="birthday-stage.js?v=index-1"></script>
