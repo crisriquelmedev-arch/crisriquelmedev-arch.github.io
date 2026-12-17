@@ -1127,7 +1127,8 @@ html.party-edition.toolbox-open { overflow:hidden; }
 @media (max-width:620px) {
   #toolbox-dialog .toolbox-display { --stage-width:min(50vw,36svh,224px); }
   #toolbox-dialog .toolbox-reveal { gap:8px 4px; }
-  #toolbox-dialog .toolbox-reveal li {
+  #toolbox-dialog .toolbox-reveal li,
+  #toolbox-dialog.has-four-tools .toolbox-reveal li {
     font-size:clamp(1.13rem,5.1vw,1.48rem);
     text-wrap:balance;
     overflow-wrap:anywhere;
