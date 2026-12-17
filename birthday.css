@@ -658,7 +658,7 @@ html.party-edition { scroll-behavior: auto; }
 
 @media (max-width:760px) {
   .party-edition .hero-mark { font-size:clamp(46px,12.5vw,63px); margin-bottom:clamp(13px,3vw,23px); }
-  .party-edition .hero-mark .monogram { transform:translateY(-13px); }
+  .party-edition .hero-mark .monogram { transform:translateY(-23px) scale(1.17); }
   .party-edition .hero-identity .eyebrow {
     text-align:center; text-wrap:balance; width:min(100%,29ch); margin-inline:auto;
   }
