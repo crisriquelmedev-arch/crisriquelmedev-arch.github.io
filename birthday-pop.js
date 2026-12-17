@@ -1,5 +1,6 @@
 (() => {
   const motion = matchMedia('(prefers-reduced-motion: reduce)');
+  const touchDeck = matchMedia('(hover: none) and (pointer: coarse)');
   const allow = () => !motion.matches && !document.body.classList.contains('paused');
   const effects = new Map(), shown = new WeakSet();
   let active = null, armed = false, previousY = window.scrollY, nativeDirection = 1;
@@ -25,6 +26,10 @@
   function pop(card, direction, scrub = false) {
     if (!card?.matches('.birthday-deck > .birthday-card') ||
         !allow() || card.contains(document.activeElement)) return null;
+    // Keep snap targets stationary on touch devices; a transform moves their snap area.
+    if (touchDeck.matches) {
+      return run(card, [{opacity:.86},{opacity:1}], {duration:280,easing:'ease-out'});
+    }
     const sign = (Number(card.dataset.popSide) || 1) * direction;
     const frames = scrub ? [
       { ...pose(card), offset: 0 },

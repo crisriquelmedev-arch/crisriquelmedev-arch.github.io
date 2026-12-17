@@ -737,3 +737,23 @@ html.party-edition { scroll-behavior: auto; }
   .hero-cutout { --cardboard-turn:6deg; }
   .party-edition.paused :is(.contact-cutout,.cardboard-sticker img) { transition:none; }
 }
+
+/* One native touch scroller. Tall cards remain readable between their edges. */
+@media (hover: none) and (pointer: coarse) {
+  html.party-edition {
+    scroll-snap-type: y mandatory;
+    scroll-padding-bottom: var(--card-inset);
+    overflow-anchor: none;
+  }
+  .party-edition .hero { position: relative; top: auto; }
+  .party-edition .hero-intro { min-height: calc(100svh - var(--party-header) + 19px); }
+  .party-edition .hero,
+  .party-edition .birthday-deck > .birthday-card {
+    scroll-snap-align: start;
+    scroll-snap-stop: always;
+  }
+  .party-edition footer {
+    scroll-snap-align: end;
+    scroll-snap-stop: always;
+  }
+}

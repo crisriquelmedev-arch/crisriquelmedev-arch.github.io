@@ -251,6 +251,7 @@ new MutationObserver(() => {
 
 // A finite animation owns each explicit section jump. Native scroll never leaves a veil behind.
 const partyDeck = document.documentElement.classList.contains('party-edition');
+const touchDeck = matchMedia('(hover: none) and (pointer: coarse)');
 const contentSections = document.querySelectorAll(
   '#cv, #geometria, #proyectos, #sobre-mi, #tecnologias, #contacto'
 );
@@ -386,7 +387,7 @@ function sectionStops() {
 }
 
 function stepByWheel(event) {
-  if (document.documentElement.classList.contains("party-menu-open") || paused || dialog.open || !event.cancelable || event.ctrlKey || event.metaKey ||
+  if ((partyDeck && touchDeck.matches) || document.documentElement.classList.contains("party-menu-open") || paused || dialog.open || !event.cancelable || event.ctrlKey || event.metaKey ||
       event.altKey || event.shiftKey || !event.deltaY ||
       Math.abs(event.deltaX) > Math.abs(event.deltaY) ||
       event.target.closest?.('input, textarea, select, [contenteditable]')) return;
@@ -443,7 +444,7 @@ function stepByWheel(event) {
 window.addEventListener('wheel', stepByWheel, { passive: false });
 document.addEventListener('click', (event) => {
   const link = event.target.closest?.('.hero-scroll, nav a[href^="#"], .logo, .footer-top a[href^="#"]');
-  if (!link || paused || dialog.open || event.button || event.metaKey || event.ctrlKey ||
+  if (!link || (partyDeck && touchDeck.matches) || paused || dialog.open || event.button || event.metaKey || event.ctrlKey ||
       event.shiftKey || event.altKey) return;
   const id = link.hash.slice(1);
   const target = id === 'inicio' ? scrollSections[0] : scrollSections.find(section => section.id === id);
