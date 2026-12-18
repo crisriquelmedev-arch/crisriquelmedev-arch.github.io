@@ -1185,7 +1185,3 @@ html.party-edition.toolbox-open { overflow:hidden; }
   .toolbox-glow { transition:none; }
 }
 .party-edition body.paused .toolbox-glow { transition:none; }
-
-@media (hover: none) and (pointer: coarse) and (prefers-reduced-motion: no-preference) {
-  .balloon-stage.is-balloon-active .balloon-letter { will-change: transform, opacity; }
-}
