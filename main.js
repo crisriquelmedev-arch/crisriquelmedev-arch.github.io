@@ -428,12 +428,13 @@ window.addEventListener('wheel', stepByWheel, { passive: false });
     settleFrame = 0;
     if (!touch?.dragging) page.classList.remove('touch-reading');
   }
-  function settleTo(y, duration, easing) {
+  function settleTo(y, duration, easing, onComplete) {
     if (settleFrame) cancelAnimationFrame(settleFrame);
     const from = window.scrollY;
     if (paused || Math.abs(y - from) < 1) {
       window.scrollTo({ top: y, behavior: 'instant' });
       completeScroll();
+      onComplete?.();
       return;
     }
     const start = performance.now();
@@ -443,7 +444,10 @@ window.addEventListener('wheel', stepByWheel, { passive: false });
       const top = from + (y - from) * easing(t);
       window.scrollTo({ top, behavior: 'instant' });
       if (t < 1) settleFrame = requestAnimationFrame(settle);
-      else completeScroll();
+      else {
+        completeScroll();
+        onComplete?.();
+      }
     }
     settleFrame = requestAnimationFrame(settle);
   }
@@ -538,6 +542,22 @@ window.addEventListener('wheel', stepByWheel, { passive: false });
     release(finished, ready() && !event.touches.length && !!finger);
   }, { passive: true });
   window.addEventListener('touchcancel', () => release(clearDrag(), false), { passive: true });
+  document.querySelector('.hero-scroll.hero-cutout[href^="#"]')?.addEventListener('click', event => {
+    if (!ready() || event.defaultPrevented || event.button || event.metaKey ||
+        event.ctrlKey || event.shiftKey || event.altKey) return;
+    const link = event.currentTarget;
+    const section = document.getElementById(link.hash.slice(1));
+    const destination = touchStops().find(stop => stop.element === section);
+    if (!destination) return;
+    event.preventDefault();
+    if (location.hash !== link.hash) history.pushState(null, '', link.hash);
+    page.classList.add('touch-reading');
+    const endFocus = event.detail === 0 ? () => {
+      if (!section.hasAttribute('tabindex')) section.setAttribute('tabindex', '-1');
+      section.focus({preventScroll: true});
+    } : undefined;
+    settleTo(destination.start, 430, easeAcross, endFocus);
+  });
 }
 document.addEventListener('click', (event) => {
   const link = event.target.closest?.('.hero-scroll, nav a[href^="#"], .logo, .footer-top a[href^="#"]');
