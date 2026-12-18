@@ -367,21 +367,18 @@ function stepByWheel(event) {
 }
 window.addEventListener('wheel', stepByWheel, { passive: false });
 
-// Keep native scrolling for reading. At a section edge, require a deliberate
-// swipe before starting the next snap, rather than letting momentum decide.
+// Follow the finger inside tall cards and only damp movement past an edge.
 {
   const page = document.documentElement;
   const footer = document.querySelector('footer');
-  const edgeTolerance = 16;
+  const bound = (value, min, max) => Math.max(min, Math.min(max, value));
   let touch = null;
-  let measureFrame = 0, readingFrame = 0, pendingRead = null;
-  function paintReading() {
-    readingFrame = 0;
-    if (pendingRead === null) return;
-    if (Math.abs(window.scrollY - pendingRead) >= 1) {
-      window.scrollTo({ top: pendingRead, behavior: 'instant' });
-    }
-    pendingRead = null;
+  let measureFrame = 0, dragFrame = 0, settleFrame = 0, nextY = null;
+  function paintDrag() {
+    dragFrame = 0;
+    if (nextY === null) return;
+    if (Math.abs(window.scrollY - nextY) >= 1) window.scrollTo({ top: nextY, behavior: 'instant' });
+    nextY = null;
   }
   function touchStops() {
     const padding = getComputedStyle(page);
@@ -420,69 +417,127 @@ window.addEventListener('wheel', stepByWheel, { passive: false });
   window.addEventListener('resize', queueReadingEnds, { passive: true });
   touchDeck.addEventListener('change', queueReadingEnds);
   queueReadingEnds();
-  function clearTouch() {
-    const gesture = touch;
-    touch = null;
-    if (readingFrame) cancelAnimationFrame(readingFrame);
-    paintReading();
-    page.classList.remove('touch-reading');
-    return gesture;
-  }
   function ready() {
     return touchDeck.matches && !dialog.open && !page.classList.contains('party-menu-open') && !page.classList.contains('toolbox-open');
   }
+  function stopIndex(stops, y) {
+    const distance = stop => Math.abs(y - bound(y, stop.start, stop.end));
+    return stops.reduce((best, stop, index) => distance(stop) < distance(stops[best]) ? index : best, 0);
+  }
+  function completeScroll() {
+    settleFrame = 0;
+    if (!touch?.dragging) page.classList.remove('touch-reading');
+  }
+  function settleTo(y, duration, easing) {
+    if (settleFrame) cancelAnimationFrame(settleFrame);
+    const from = window.scrollY;
+    if (paused || Math.abs(y - from) < 1) {
+      window.scrollTo({ top: y, behavior: 'instant' });
+      completeScroll();
+      return;
+    }
+    const start = performance.now();
+    function settle(now) {
+      if (!ready()) { completeScroll(); return; }
+      const t = bound((now - start) / duration, 0, 1);
+      const top = from + (y - from) * easing(t);
+      window.scrollTo({ top, behavior: 'instant' });
+      if (t < 1) settleFrame = requestAnimationFrame(settle);
+      else completeScroll();
+    }
+    settleFrame = requestAnimationFrame(settle);
+  }
+  const easeOut = t => 1 - (1 - t) ** 3;
+  const easeAcross = t => t * t * (3 - 2 * t);
+  function release(gesture, allowChange) {
+    if (!gesture?.dragging) return;
+    const stops = touchStops();
+    const found = stops.findIndex(stop => stop.element === gesture.element);
+    const index = found < 0 ? stopIndex(stops, window.scrollY) : found;
+    const here = stops[index];
+    const raw = gesture.anchor + gesture.delta;
+    const pastEnd = raw - here.end, pastStart = here.start - raw;
+    const threshold = bound(innerHeight * .11, 76, 96);
+    if (allowChange && pastEnd >= threshold && stops[index + 1]) {
+      settleTo(stops[index + 1].start, 430, easeAcross);
+    } else if (allowChange && pastStart >= threshold && stops[index - 1]) {
+      settleTo(stops[index - 1].end, 430, easeAcross);
+    } else {
+      const now = performance.now();
+      const last = gesture.samples.at(-1), first = gesture.samples[0];
+      // Only carry momentum inside the current section, never into the next.
+      const speed = allowChange && now - last.time < 75
+        ? (last.delta - first.delta) / Math.max(16, last.time - first.time) : 0;
+      const carry = pastEnd > 0 || pastStart > 0 ? 0 : bound(speed * 95, -115, 115);
+      settleTo(bound(raw + carry, here.start, here.end), carry ? 285 : 230, easeOut);
+    }
+  }
+  function clearDrag() {
+    const gesture = touch;
+    touch = null;
+    if (dragFrame) cancelAnimationFrame(dragFrame);
+    paintDrag();
+    return gesture;
+  }
   window.addEventListener('touchstart', event => {
-    clearTouch();
+    const interrupted = clearDrag();
     if (!ready() || event.touches.length !== 1 ||
-        event.target.closest?.('input, textarea, select, [contenteditable], [role="slider"]')) return;
-    const y = window.scrollY, stops = touchStops();
-    const current = stops.findIndex(({start,end}) => y >= start - edgeTolerance && y <= end + edgeTolerance);
-    if (current < 0) return;
-    const here = stops[current];
-    const down = Math.abs(y - here.end) <= edgeTolerance ? stops[current + 1]?.start : null;
-    const up = Math.abs(y - here.start) <= edgeTolerance ? stops[current - 1]?.end : null;
-    const canRead = here.end - here.start > 24;
-    if (up == null && down == null && !canRead) return;
+        event.target.closest?.('input, textarea, select, [contenteditable], [role="slider"]')) {
+      release(interrupted, false);
+      return;
+    }
+    // Leave an in-progress landing alone on a tap. A fresh vertical drag takes over.
     const finger = event.touches[0];
-    touch = { id: finger.identifier, x: finger.clientX, y: finger.clientY,
-      origin: y, here, up, down, canRead, reading: false, direction: 0 };
+    touch = { id: finger.identifier, x: finger.clientX, y: finger.clientY, dragging: false };
   }, { passive: true });
   window.addEventListener('touchmove', event => {
     if (!touch) return;
-    if (!ready() || event.touches.length !== 1 || !event.cancelable) { clearTouch(); return; }
+    if (!ready() || event.touches.length !== 1 || !event.cancelable) {
+      release(clearDrag(), false);
+      return;
+    }
     const finger = event.touches[0];
-    const dy = touch.y - finger.clientY, dx = finger.clientX - touch.x;
-    if (!touch.direction) {
-      if (Math.max(Math.abs(dy), Math.abs(dx)) < 4) return;
-      const direction = Math.sign(dy);
-      if (Math.abs(dx) * 1.25 >= Math.abs(dy)) { clearTouch(); return; }
-      if ((direction > 0 ? touch.down : touch.up) == null) {
-        if (!touch.canRead) { clearTouch(); return; }
-        touch.reading = true;
-        page.classList.add('touch-reading');
-      }
-      touch.direction = direction;
+    if (finger.identifier !== touch.id) return;
+    const delta = touch.y - finger.clientY;
+    const dx = finger.clientX - touch.x;
+    const now = performance.now();
+    if (!touch.dragging) {
+      if (Math.max(Math.abs(delta), Math.abs(dx)) < 4) return;
+      if (Math.abs(dx) * 1.15 >= Math.abs(delta)) { clearDrag(); return; }
+      if (settleFrame) cancelAnimationFrame(settleFrame);
+      settleFrame = 0;
+      const stops = touchStops(), y = window.scrollY;
+      const index = stopIndex(stops, y);
+      const here = stops[index];
+      const anchor = bound(y, here.start, here.end);
+      Object.assign(touch, { dragging: true, anchor, offset: y - anchor, element: here.element,
+        start: here.start, end: here.end,
+        upRoom: Math.max(0, here.start - (stops[index - 1]?.end ?? here.start)),
+        downRoom: Math.max(0, (stops[index + 1]?.start ?? here.end) - here.end),
+        samples: [{ delta: 0, time: now - 16 }] });
+      page.classList.add('touch-reading');
     }
     event.preventDefault();
-    if (touch.reading) {
-      // Stay within the same card throughout this reading gesture, even on a fast flick.
-      const { origin, here } = touch;
-      pendingRead = Math.max(here.start, Math.min(here.end, origin + dy));
-      if (!readingFrame) readingFrame = requestAnimationFrame(paintReading);
-    }
+    touch.delta = delta;
+    touch.samples.push({ delta, time: now });
+    while (touch.samples.length > 2 && now - touch.samples[0].time > 90) touch.samples.shift();
+    const raw = touch.anchor + delta;
+    const edge = bound(raw, touch.start, touch.end);
+    const pull = raw - edge;
+    const room = pull > 0 ? touch.downRoom : touch.upRoom;
+    // Small elastic preview instead of a dead stop. Never travel beyond one edge.
+    const limit = Math.min(42, room * .7);
+    const peek = limit ? pull * .45 / (1 + Math.abs(pull) * .45 / limit) : 0;
+    const offset = touch.offset * Math.max(0, 1 - Math.abs(delta) / 80);
+    nextY = edge + (paused ? 0 : peek + offset);
+    if (!dragFrame) dragFrame = requestAnimationFrame(paintDrag);
   }, { passive: false });
   window.addEventListener('touchend', event => {
-    const gesture = clearTouch();
-    if (!gesture?.direction || gesture.reading || !ready() || event.touches.length) return;
-    const finger = [...event.changedTouches].find(point => point.identifier === gesture.id);
-    if (!finger) return;
-    const distance = (gesture.y - finger.clientY) * gesture.direction;
-    const threshold = Math.min(88, Math.max(62, innerHeight * 0.1));
-    if (distance < threshold || distance < Math.abs(finger.clientX - gesture.x) * 1.25) return;
-    const destination = gesture.direction > 0 ? gesture.down : gesture.up;
-    window.scrollTo({ top: destination, behavior: paused ? 'instant' : 'smooth' });
+    const finished = clearDrag();
+    const finger = [...event.changedTouches].find(point => point.identifier === finished?.id);
+    release(finished, ready() && !event.touches.length && !!finger);
   }, { passive: true });
-  window.addEventListener('touchcancel', clearTouch, { passive: true });
+  window.addEventListener('touchcancel', () => release(clearDrag(), false), { passive: true });
 }
 document.addEventListener('click', (event) => {
   const link = event.target.closest?.('.hero-scroll, nav a[href^="#"], .logo, .footer-top a[href^="#"]');
