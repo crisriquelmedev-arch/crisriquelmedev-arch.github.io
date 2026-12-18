@@ -24,11 +24,13 @@
   function paint() {
     frame = 0;
     const limit = visible ? 44 : 17;
-    visible = firstPaint && window.scrollY < limit && clearance > 44;
+    const ready = !!root.dataset.balloonReady || !shouldAnimate();
+    visible = firstPaint && ready && window.scrollY < limit && clearance > 44;
+    if (ready) root.classList.remove('portrait-intro-pending');
     root.classList.toggle('show-hero-cutout',visible);
     root.classList.toggle('portrait-away',window.scrollY > 24 || clearance <= 44);
     // Keep an ordinary focusable link while visible; don't leave it floating over the next card.
-    portrait.inert = !visible && (window.scrollY > 24 || clearance <= 44);
+    portrait.inert = !visible && (!ready || window.scrollY > 24 || clearance <= 44);
   }
   function queue() { if (!frame) frame = requestAnimationFrame(paint); }
 
@@ -52,6 +54,7 @@
   const sizes = new ResizeObserver(measure);
   sizes.observe(hero);
   sizes.observe(name);
+  document.addEventListener('portfolio-balloon-ready',queue);
   addEventListener('scroll',queue,{passive:true});
   addEventListener('resize',measure,{passive:true});
   document.addEventListener('portfolio-motion-change',()=>{

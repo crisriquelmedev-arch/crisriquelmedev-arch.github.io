@@ -23,8 +23,21 @@
     <meta name="twitter:image" content="https://crisriquelmedev-arch.github.io/assets/portfolio-social-birthday.jpg">
     <meta name="twitter:image:alt" content="Portada rosa del portafolio, con Cristian Riquelme escrito en letras de globo.">
     <link rel="icon" type="image/svg+xml" href="assets/cr-mark.svg">
+    <script>
+      if (window.matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+        const root = document.documentElement;
+        root.classList.add('portrait-intro-pending');
+        window.setTimeout(() => {
+          root.classList.remove('portrait-intro-pending');
+          if (!root.hasAttribute('data-balloon-ready')) {
+            root.dataset.balloonReady = 'true';
+            document.dispatchEvent(new Event('portfolio-balloon-ready'));
+          }
+        }, 4100);
+      }
+    </script>
     <link rel="stylesheet" href="style.css?v=perf-1">
-    <link rel="stylesheet" href="birthday.css?v=hero-landing-1">
+    <link rel="stylesheet" href="birthday.css?v=portrait-reveal-1">
   </head>
   <body>
     <div class="party-sky" aria-hidden="true"><canvas id="party-stars"></canvas></div>
@@ -264,8 +277,8 @@
     </dialog>
     <script src="projects.js?v=perf-1"></script>
     <script src="main.js?v=portrait-scroll-1"></script>
-    <script src="birthday.js?v=balloon-contact-1"></script>
-    <script src="birthday-collage.js?v=perf-1"></script>
+    <script src="birthday.js?v=portrait-reveal-1"></script>
+    <script src="birthday-collage.js?v=portrait-reveal-1"></script>
     <script src="birthday-stage.js?v=perf-1"></script>
     <script src="birthday-pop.js?v=perf-1"></script>
   </body>

@@ -584,7 +584,7 @@ html.party-edition { scroll-behavior: auto; }
 
 /* Cardboard pieces have their own clipped stages, so text layout does not move. */
 .party-edition .hero-scroll.hero-cutout {
-  --peek-height: clamp(111px, 19.5svh, 225px);
+  --peek-height: clamp(125px, calc(19.5svh + 14px), 239px);
   bottom: 19px; width: min(81%, clamp(154px, 26vw, 340px));
   height: min(var(--peek-height),var(--hero-clearance,999px)); min-height: 0;
   display: block; overflow: visible; animation: none; isolation: isolate;
@@ -599,6 +599,7 @@ html.party-edition { scroll-behavior: auto; }
   transition:transform 790ms cubic-bezier(.44,.035,.28,1);
 }
 .portrait-motion:not(.show-hero-cutout) .hero-cutout img { transform:translateY(calc(var(--peek-height) + 35px)); }
+.portrait-intro-pending .hero-cutout { visibility: hidden; }
 .portrait-motion .hero-cutout:focus-visible img { transform:translateY(0); }
 .hero-cutout:focus-visible { outline-offset:-4px; }
 
@@ -630,7 +631,7 @@ html.party-edition { scroll-behavior: auto; }
   transform:rotate(13deg); opacity:.87;
 }
 @media (max-width:760px) {
-  .party-edition .hero-scroll.hero-cutout { --peek-height: clamp(87px,14svh,143px); width:min(55%,202px); }
+  .party-edition .hero-scroll.hero-cutout { --peek-height: clamp(101px,calc(14svh + 14px),157px); width:min(55%,202px); }
   .party-edition .birthday-deck > .resume-card {
     padding-bottom:clamp(134px,33vw,199px);
   }
@@ -640,7 +641,7 @@ html.party-edition { scroll-behavior: auto; }
   .party-edition #party-nav .sticker-nav { width:62px; top:7px; bottom:auto; right:5%; }
 }
 @media (max-height:490px) {
-  .party-edition .hero-scroll.hero-cutout { --peek-height:61px; width:123px; }
+  .party-edition .hero-scroll.hero-cutout { --peek-height:69px; width:123px; }
   .party-edition #party-nav .sticker-nav { width:49px; }
 }
 @media (prefers-reduced-motion:reduce) {

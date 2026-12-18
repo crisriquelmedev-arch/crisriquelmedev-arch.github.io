@@ -99,6 +99,14 @@
     held.touching = touching;
   }
 
+  let portraitNotified = false;
+  function notifyPortrait() {
+    if (portraitNotified) return;
+    portraitNotified = true;
+    document.documentElement.dataset.balloonReady = 'true';
+    document.dispatchEvent(new Event('portfolio-balloon-ready'));
+  }
+
   function tick(now) {
     raf = 0;
     if (!shouldRun()) { last = 0; return; }
@@ -201,6 +209,7 @@
       entered = true;
       for (const b of letters) b.el.style.removeProperty('opacity');
     }
+    if (!portraitNotified && age >= (phone ? 2.03 : 2.0)) notifyPortrait();
     if (entered && now >= activeUntil) {
       // Smooth idle sway at about 30 fps without a second callback just to skip a frame.
       idleTimer = window.setTimeout(() => {
@@ -218,6 +227,7 @@
     last = 0;
     if (media.matches || document.body.classList.contains('paused')) {
       entered = true;
+      notifyPortrait();
       pointer = null;
       for (const b of letters) {
         b.x = b.y = b.vx = b.vy = b.compression = b.pressure = 0;
