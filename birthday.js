@@ -4,6 +4,7 @@
   const firstCard = document.querySelector(".birthday-deck > .birthday-card");
 
   const media = matchMedia('(prefers-reduced-motion: reduce)');
+  const touch = matchMedia('(hover: none) and (pointer: coarse)');
   const letters = Array.from(stage.querySelectorAll('.balloon-letter'), (el, i) => ({
     el, i, x: 0, y: 0, vx: 0, vy: 0, cx: 0, cy: 0, w: 0, h: 0, compression: 0, pressure: 0
   }));
@@ -11,7 +12,7 @@
     letters.filter(letter => letter.el.parentNode === row));
   let raf = 0, idleTimer = 0, coverFrame = 0, last = 0, age = 0;
   let activeUntil = performance.now() + 4700, onScreen = true;
-  let width = 0, height = 0, coveredAtY = window.scrollY;
+  let width = 0, height = 0, mobileRise = 0, coveredAtY = window.scrollY;
   let entered = false, pointer = null, tapUntil = 0, covered = false;
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -24,6 +25,7 @@
     const parent = letters[0]?.el.offsetParent?.getBoundingClientRect() ?? origin;
     width = stage.clientWidth;
     height = stage.clientHeight;
+    mobileRise = Math.min(420, Math.max(height + 175, innerHeight * .48));
     for (const b of letters) {
       b.w = b.el.offsetWidth;
       b.h = b.el.offsetHeight;
@@ -35,23 +37,28 @@
   function tick(now) {
     raf = 0;
     if (!shouldRun()) { last = 0; return; }
-    const elapsed = last ? Math.min((now - last) / 1000, .09) : 1 / 60;
-    const dt = Math.min(elapsed, .032);
+    const phone = touch.matches;
+    const interval = last ? (now - last) / 1000 : 1 / 60;
+    // Keep the rise on real time on phones, even when frames are dropped.
+    const elapsed = Math.min(interval, phone ? .25 : .09);
+    const dt = Math.min(elapsed, phone ? .05 : .032);
     last = now;
     age += elapsed;
     const t = age;
     const touchExpired = pointer?.touch && now > tapUntil;
     if (touchExpired) pointer = null;
     for (const b of letters) {
-      const delay = b.i % 5 * .065 + (b.i >= 8 ? .105 : 0);
-      const progress = entered ? 1 : clamp((t - delay) / 1.48, 0, 1);
-      const flight = 1 - ease(progress);
+      const delay = phone ? b.i % 8 * .048 + (b.i >= 8 ? .23 : 0)
+        : b.i % 5 * .065 + (b.i >= 8 ? .105 : 0);
+      const progress = entered ? 1 : clamp((t - delay) / (phone ? 1.23 : 1.48), 0, 1);
+      // One continuous transform: the drift is already active as the flight settles.
+      const flight = phone ? (1 - progress) ** 2 * (1 + 1.35 * progress) : 1 - ease(progress);
       const side = b.i % 2 ? 1 : -1;
-      b.fx = side * Math.min(width * .105, 78) * flight;
-      b.fy = Math.min(290, height * .9 + 140) * (.79 + b.i % 4 * .07) * flight;
+      b.fx = side * (phone ? Math.min(width * .072, 38) : Math.min(width * .105, 78)) * flight;
+      b.fy = (phone ? mobileRise : Math.min(290, height * .9 + 140)) * (.79 + b.i % 4 * .07) * flight;
       b.progress = progress;
       b.compression *= Math.exp(-dt * 11);
-      const bob = Math.sin(t * 1.18 + b.i * .79) * Math.min(4, b.h * .065);
+      const bob = Math.sin(t * 1.18 + b.i * .79) * Math.min(phone ? 5 : 4, b.h * (phone ? .08 : .065));
       const sway = Math.sin(t * .93 + b.i * .94) * 1.65;
       b.vx += ((sway - b.x) * 20 - b.vx * 4.65) * dt;
       b.vy += ((bob - b.y) * 24 - b.vy * 5.2) * dt;
@@ -80,7 +87,7 @@
         for (let i = 1; i < row.length; i++) {
           const a = row[i-1], b = row[i];
           if (Math.abs(a.cy + a.y - b.cy - b.y) > Math.min(a.h,b.h) * .55) continue;
-          const minGap = (a.w + b.w) * .474;
+          const minGap = (a.w + b.w) * (phone ? .486 : .474);
           const overlap = minGap - (b.cx + b.x - a.cx - a.x);
           if (overlap <= 0) continue;
           a.x -= overlap * .47; b.x += overlap * .47;
@@ -105,11 +112,12 @@
       b.x = clamp(b.x, Math.max(-limit, b.w*.43 - b.cx), Math.min(limit, width - b.cx - b.w*.43));
       b.y = clamp(b.y, -21, 21);
       const tilt = Math.sin(t * 1.15 + b.i * 1.9) * 1.9 + clamp(b.vx * .04, -9, 9);
-      const flightTilt = b.fx * .20;
-      b.el.style.transform = 'translate3d(' + (b.x+b.fx).toFixed(2) + 'px,' + (b.y+b.fy).toFixed(2) + 'px,0) rotate(' + (tilt+flightTilt).toFixed(2) + 'deg) scale(' + (1-b.compression).toFixed(3) + ',' + (1+b.compression*.4).toFixed(3) + ')';
+      const flightTilt = b.fx * (phone ? .13 : .20);
+      const squash = phone ? b.compression * .3 : b.compression;
+      b.el.style.transform = 'translate3d(' + (b.x+b.fx).toFixed(2) + 'px,' + (b.y+b.fy).toFixed(2) + 'px,0) rotate(' + (tilt+flightTilt).toFixed(2) + 'deg) scale(' + (1-squash).toFixed(3) + ',' + (1+squash*.4).toFixed(3) + ')';
       if (!entered) b.el.style.opacity = String(ease(clamp(b.progress * 2.45,0,1)));
     }
-    if (!entered && age >= 2.0) {
+    if (!entered && age >= (phone ? 1.8 : 2.0)) {
       entered = true;
       for (const b of letters) b.el.style.removeProperty('opacity');
     }

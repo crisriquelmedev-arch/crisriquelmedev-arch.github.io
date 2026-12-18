@@ -1185,3 +1185,13 @@ html.party-edition.toolbox-open { overflow:hidden; }
   .toolbox-glow { transition:none; }
 }
 .party-edition body.paused .toolbox-glow { transition:none; }
+
+/* Keep the foil look while giving the letter shapes more definition on phones. */
+@media (max-width: 760px) {
+  .party-edition .balloon-word { --letter-pack: .55px; }
+  .party-edition .balloon-letter svg { filter: drop-shadow(0 3px 2px #281223a0); }
+  .party-edition .balloon-letter .foil-rim { stroke-width: 5.5; }
+  .party-edition .balloon-letter .foil-face { stroke: #fff3f730; stroke-width: .8; }
+  .party-edition .balloon-letter .foil-seam { opacity: .25; }
+  .party-edition .balloon-letter stop[offset="0.26"] { stop-color: #ffdfef; }
+}
