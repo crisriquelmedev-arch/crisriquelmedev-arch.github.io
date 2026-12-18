@@ -5,8 +5,18 @@
 
   const media = matchMedia('(prefers-reduced-motion: reduce)');
   const touch = matchMedia('(hover: none) and (pointer: coarse)');
+  // Stable per-letter variation: adjacent letters do not share a phase or period.
+  const variant = (i, k) => {
+    let n = Math.imul(i + 11, 0x45d9f3b) ^ Math.imul(k + 37, 0x27d4eb2d);
+    n = Math.imul(n ^ (n >>> 16), 0x45d9f3b);
+    return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
+  };
   const letters = Array.from(stage.querySelectorAll('.balloon-letter'), (el, i) => ({
-    el, i, x: 0, y: 0, vx: 0, vy: 0, cx: 0, cy: 0, w: 0, h: 0, compression: 0, pressure: 0
+    el, i, x: 0, y: 0, vx: 0, vy: 0, cx: 0, cy: 0, w: 0, h: 0, compression: 0, pressure: 0,
+    liftPhase: variant(i, 0) * 2 * Math.PI, liftRate: .66 + variant(i, 1) * 1.03,
+    liftRange: 2.4 + variant(i, 2) * 2.6,
+    driftPhase: variant(i, 3) * 2 * Math.PI, driftRate: .58 + variant(i, 4) * .63,
+    turnPhase: variant(i, 5) * 2 * Math.PI, turnRate: .61 + variant(i, 6) * .92
   }));
   const rows = Array.from(stage.querySelectorAll('.balloon-word'), row =>
     letters.filter(letter => letter.el.parentNode === row));
@@ -48,7 +58,7 @@
     const touchExpired = pointer?.touch && now > tapUntil;
     if (touchExpired) pointer = null;
     for (const b of letters) {
-      const delay = phone ? b.i % 8 * .048 + (b.i >= 8 ? .23 : 0)
+      const delay = phone ? 0
         : b.i % 5 * .065 + (b.i >= 8 ? .105 : 0);
       const progress = entered ? 1 : clamp((t - delay) / (phone ? 1.23 : 1.48), 0, 1);
       // One continuous transform: the drift is already active as the flight settles.
@@ -58,8 +68,9 @@
       b.fy = (phone ? mobileRise : Math.min(290, height * .9 + 140)) * (.79 + b.i % 4 * .07) * flight;
       b.progress = progress;
       b.compression *= Math.exp(-dt * 11);
-      const bob = Math.sin(t * 1.18 + b.i * .79) * Math.min(phone ? 5 : 4, b.h * (phone ? .08 : .065));
-      const sway = Math.sin(t * .93 + b.i * .94) * 1.65;
+      const bob = phone ? Math.sin(t * b.liftRate + b.liftPhase) * Math.min(b.liftRange, b.h * .08)
+        : Math.sin(t * 1.18 + b.i * .79) * Math.min(4, b.h * .065);
+      const sway = Math.sin(phone ? t * b.driftRate + b.driftPhase : t * .93 + b.i * .94) * 1.65;
       b.vx += ((sway - b.x) * 20 - b.vx * 4.65) * dt;
       b.vy += ((bob - b.y) * 24 - b.vy * 5.2) * dt;
 
@@ -111,13 +122,13 @@
       const limit = clamp(b.w * .50, 11, 42);
       b.x = clamp(b.x, Math.max(-limit, b.w*.43 - b.cx), Math.min(limit, width - b.cx - b.w*.43));
       b.y = clamp(b.y, -21, 21);
-      const tilt = Math.sin(t * 1.15 + b.i * 1.9) * 1.9 + clamp(b.vx * .04, -9, 9);
+      const tilt = Math.sin(phone ? t * b.turnRate + b.turnPhase : t * 1.15 + b.i * 1.9) * 1.9 + clamp(b.vx * .04, -9, 9);
       const flightTilt = b.fx * (phone ? .13 : .20);
       const squash = phone ? b.compression * .3 : b.compression;
       b.el.style.transform = 'translate3d(' + (b.x+b.fx).toFixed(2) + 'px,' + (b.y+b.fy).toFixed(2) + 'px,0) rotate(' + (tilt+flightTilt).toFixed(2) + 'deg) scale(' + (1-squash).toFixed(3) + ',' + (1+squash*.4).toFixed(3) + ')';
       if (!entered) b.el.style.opacity = String(ease(clamp(b.progress * 2.45,0,1)));
     }
-    if (!entered && age >= (phone ? 1.8 : 2.0)) {
+    if (!entered && age >= (phone ? 1.25 : 2.0)) {
       entered = true;
       for (const b of letters) b.el.style.removeProperty('opacity');
     }
