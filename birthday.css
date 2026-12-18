@@ -1259,3 +1259,33 @@ html.party-edition.toolbox-open { overflow:hidden; }
 }
 #project-dialog .tpv-carousel-dots button[aria-pressed="true"]::before { background: currentColor; }
 #project-dialog .tpv-carousel-dots button:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }
+
+#project-dialog .tpv-carousel-stage {
+  display: block; inline-size: 100%; padding: 0; border: 0; border-radius: 8px;
+  background: transparent; box-shadow: none; user-select: none;
+  touch-action: pan-y pinch-zoom;
+}
+#project-dialog button.tpv-carousel-stage { cursor: zoom-in; }
+#project-dialog .tpv-carousel-stage:focus-visible { outline: 2px solid #764266; outline-offset: 3px; }
+#project-dialog .tpv-carousel-stage.is-dragging { cursor: grabbing; }
+#project-dialog .tpv-carousel-stage .tpv-shot { pointer-events: none; }
+#project-dialog .tpv-viewer {
+  position: fixed; inset: 0; margin: auto; overflow: auto; overscroll-behavior: contain;
+  width: min(96vw, 1280px); max-width: 96vw; max-height: 96svh;
+  padding: clamp(8px,2vw,20px); border-radius: 14px; color: #f7f6f2;
+  background: #231820; scrollbar-gutter: auto;
+}
+#project-dialog .tpv-viewer::backdrop { background: #1d141bdd; backdrop-filter: none; }
+#project-dialog .tpv-viewer-close {
+  display: grid; place-items: center; margin: 0 0 4px auto;
+  width: 44px; height: 44px; padding: 0; border: 0; border-radius: 50%;
+  color: #f7f6f2; background: #46313f; cursor: pointer; font-size: 1.8rem; line-height: 1;
+}
+#project-dialog .tpv-viewer-close:focus-visible { outline: 2px solid #f7f6f2; outline-offset: 1px; }
+#project-dialog .tpv-viewer .tpv-carousel-stage {
+  width: min(100%, calc((96svh - 158px) * 1.42)); margin: 0 auto; cursor: grab;
+}
+#project-dialog .tpv-viewer .tpv-carousel-status { color: #f7f6f2; }
+#project-dialog .tpv-viewer .tpv-carousel-dots button { color: #eed4e7; }
+
+#project-dialog :is(.tpv-viewer-close, .tpv-carousel-dots button) { touch-action: manipulation; }

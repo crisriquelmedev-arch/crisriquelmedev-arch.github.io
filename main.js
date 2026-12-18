@@ -25,42 +25,123 @@ function brandedShot(shot, cover = false) {
   const logo = shot.brand === 'windows' ? 'nycom-os-wordmark.svg' : 'nycom-os-wordmark-light.svg';
   return `<div class="tpv-shot tpv-shot--${shot.brand}${cover ? ' tpv-shot--cover' : ''}"><img class="tpv-shot-image" src="${shot.src}" alt="${shot.alt}" width="${shot.width}" height="${shot.height}" loading="lazy" decoding="async"><span class="tpv-shot-brand" aria-hidden="true"><img src="assets/${logo}" width="499" height="44" alt="" decoding="async"><b>TPV</b></span></div>`;
 }
-function renderProjectCarousel(gallery, shots) {
-  const figure = document.createElement('figure');
-  const label = document.createElement('figcaption');
-  label.className = 'tpv-carousel-status';
-  label.setAttribute('aria-live', 'polite');
-  const stage = document.createElement('div');
-  stage.id = 'tpv-carousel-slide';
-  figure.append(stage, label);
-
-  const dots = document.createElement('div');
-  dots.className = 'tpv-carousel-dots';
-  dots.setAttribute('role', 'group');
-  dots.setAttribute('aria-label', 'Capturas del TPV');
-  const slides = shots.map((shot) => {
-    const wrapper = document.createElement('div');
-    wrapper.innerHTML = brandedShot(shot);
-    return wrapper.firstElementChild;
+function bindCarouselDrag(surface, moveSlide, tapSlide) {
+  let drag = null;
+  let suppressClickUntil = 0;
+  surface.addEventListener('pointerdown', event => {
+    if (!event.isPrimary) { drag = null; surface.classList.remove('is-dragging'); return; }
+    if (event.button !== 0) return;
+    suppressClickUntil = 0;
+    drag = { id: event.pointerId, x: event.clientX, y: event.clientY, horizontal: false };
   });
-  const buttons = shots.map((shot, index) => {
-    const dot = document.createElement('button');
-    dot.type = 'button';
-    dot.setAttribute('aria-label', `Captura ${index + 1} de ${shots.length}: ${shot.caption}`);
-    dot.setAttribute('aria-controls', stage.id);
-    dot.addEventListener('click', () => selectSlide(index));
-    return dot;
+  surface.addEventListener('pointermove', event => {
+    if (drag?.id !== event.pointerId || drag.horizontal) return;
+    const dx = Math.abs(event.clientX - drag.x);
+    const dy = Math.abs(event.clientY - drag.y);
+    if (dy > 12 && dy >= dx) { drag = null; return; }
+    if (dx < 12 || dx <= dy * 1.25) return;
+    drag.horizontal = true;
+    surface.setPointerCapture(event.pointerId);
+    surface.classList.add('is-dragging');
   });
-
-  function selectSlide(index) {
-    if (stage.firstElementChild === slides[index]) return;
-    stage.replaceChildren(slides[index]);
-    label.textContent = shots[index].caption;
-    buttons.forEach((dot, i) => dot.setAttribute('aria-pressed', String(i === index)));
+  surface.addEventListener('pointerup', event => {
+    if (drag?.id !== event.pointerId) return;
+    const dx = event.clientX - drag.x;
+    const enough = Math.abs(dx) >= 36 && Math.abs(dx) > Math.abs(event.clientY - drag.y) * 1.25;
+    if (drag.horizontal || enough) suppressClickUntil = performance.now() + 450;
+    const tap = tapSlide && event.pointerType === 'touch' && !drag.horizontal &&
+      Math.hypot(dx, event.clientY - drag.y) <= 8;
+    drag = null;
+    surface.classList.remove('is-dragging');
+    if (enough) moveSlide?.(dx < 0 ? 1 : -1);
+    else if (tap) { suppressClickUntil = performance.now() + 450; tapSlide(); }
+  });
+  for (const type of ['pointercancel', 'pointerleave', 'lostpointercapture']) {
+    surface.addEventListener(type, event => {
+      if (drag?.id !== event.pointerId || (type === 'pointerleave' && drag.horizontal)) return;
+      drag = null;
+      surface.classList.remove('is-dragging');
+    });
   }
-  dots.append(...buttons);
-  gallery.replaceChildren(figure, dots);
+  surface.addEventListener('dragstart', event => event.preventDefault());
+  surface.addEventListener('click', event => {
+    if (event.detail === 0 || performance.now() >= suppressClickUntil) return;
+    event.preventDefault();
+    event.stopImmediatePropagation();
+  }, true);
+}
+
+function renderProjectCarousel(gallery, shots) {
+  let current = -1;
+  const viewer = document.createElement('dialog');
+  viewer.className = 'tpv-viewer';
+  viewer.setAttribute('aria-label', 'Capturas ampliadas de NYCOM OS TPV');
+  const close = document.createElement('button');
+  close.type = 'button';
+  close.className = 'tpv-viewer-close';
+  close.setAttribute('aria-label', 'Cerrar captura ampliada');
+  close.textContent = '×';
+  close.autofocus = true;
+  close.addEventListener('click', () => viewer.close());
+  bindCarouselDrag(close, null, () => viewer.close());
+
+  const inline = buildCarousel(false);
+  const expanded = buildCarousel(true);
+  viewer.append(close, expanded.figure, expanded.dots);
+  gallery.replaceChildren(inline.figure, inline.dots, viewer);
   selectSlide(0);
+
+  function buildCarousel(isExpanded) {
+    const figure = document.createElement('figure');
+    const stage = document.createElement(isExpanded ? 'div' : 'button');
+    stage.className = 'tpv-carousel-stage';
+    stage.id = isExpanded ? 'tpv-carousel-expanded' : 'tpv-carousel-slide';
+    const openViewer = () => {
+      if (viewer.open) return;
+      paint(expanded);
+      viewer.showModal();
+    };
+    if (!isExpanded) {
+      stage.type = 'button';
+      stage.addEventListener('click', openViewer);
+    }
+    const label = document.createElement('figcaption');
+    label.className = 'tpv-carousel-status';
+    label.setAttribute('aria-live', 'polite');
+    figure.append(stage, label);
+    const dots = document.createElement('div');
+    dots.className = 'tpv-carousel-dots';
+    dots.setAttribute('role', 'group');
+    dots.setAttribute('aria-label', 'Capturas del TPV');
+    const buttons = shots.map((shot, index) => {
+      const dot = document.createElement('button');
+      dot.type = 'button';
+      dot.setAttribute('aria-label', `Captura ${index + 1} de ${shots.length}: ${shot.caption}`);
+      dot.setAttribute('aria-controls', stage.id);
+      dot.addEventListener('click', () => selectSlide(index));
+      bindCarouselDrag(dot, null, () => selectSlide(index));
+      return dot;
+    });
+    dots.append(...buttons);
+    bindCarouselDrag(stage, step => selectSlide((current + step + shots.length) % shots.length),
+      isExpanded ? null : openViewer);
+    return { figure, stage, label, dots, buttons, isExpanded };
+  }
+
+  function paint(carousel) {
+    const shot = shots[current];
+    carousel.stage.innerHTML = brandedShot(shot);
+    if (!carousel.isExpanded) carousel.stage.setAttribute('aria-label', `Ampliar captura: ${shot.caption}`);
+    carousel.label.textContent = shot.caption;
+    carousel.buttons.forEach((dot, i) => dot.setAttribute('aria-pressed', String(i === current)));
+  }
+  function selectSlide(index) {
+    if (index === current) return;
+    current = index;
+    paint(inline);
+    if (viewer.open) paint(expanded);
+  }
+  viewer.addEventListener('close', () => inline.stage.focus({preventScroll: true}));
 }
 projects.forEach((p, i) => {
   const article = document.createElement('article');
