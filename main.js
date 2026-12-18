@@ -374,6 +374,7 @@ window.addEventListener('wheel', stepByWheel, { passive: false });
   const bound = (value, min, max) => Math.max(min, Math.min(max, value));
   let touch = null;
   let measureFrame = 0, dragFrame = 0, settleFrame = 0, nextY = null;
+  let cachedStops = null;
   function paintDrag() {
     dragFrame = 0;
     if (nextY === null) return;
@@ -381,12 +382,13 @@ window.addEventListener('wheel', stepByWheel, { passive: false });
     nextY = null;
   }
   function touchStops() {
+    if (cachedStops) return cachedStops;
     const padding = getComputedStyle(page);
     const topPadding = parseFloat(padding.scrollPaddingTop) || 0;
     const bottomPadding = parseFloat(padding.scrollPaddingBottom) || 0;
     const max = Math.max(0, page.scrollHeight - innerHeight);
     const clamp = y => Math.max(0, Math.min(max, y));
-    return [...scrollSections, footer].map((element, index) => {
+    return cachedStops = [...scrollSections, footer].map((element, index) => {
       const top = layoutTop(element);
       const start = index === 0 ? 0 : element === footer ? max : clamp(top - topPadding);
       const end = index === 0 || element === footer ? start :
@@ -402,6 +404,7 @@ window.addEventListener('wheel', stepByWheel, { passive: false });
     }
   }
   function queueReadingEnds() {
+    cachedStops = null;
     if (!measureFrame) measureFrame = requestAnimationFrame(markReadingEnds);
   }
   const sizes = new ResizeObserver(queueReadingEnds);
@@ -426,7 +429,10 @@ window.addEventListener('wheel', stepByWheel, { passive: false });
   }
   function completeScroll() {
     settleFrame = 0;
-    if (!touch?.dragging) page.classList.remove('touch-reading');
+    if (!touch?.dragging) {
+      page.classList.remove('touch-reading');
+      document.dispatchEvent(new Event('portfolio-touch-settled'));
+    }
   }
   function settleTo(y, duration, easing) {
     if (settleFrame) cancelAnimationFrame(settleFrame);

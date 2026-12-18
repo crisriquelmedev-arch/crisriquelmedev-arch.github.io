@@ -5,6 +5,7 @@
   const confetti = document.getElementById('menu-confetti');
   if (!button || !menu || !sky || !confetti) return;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = matchMedia('(hover: none) and (pointer: coarse)');
   const skyCtx = sky.getContext('2d');
   const partyCtx = confetti.getContext('2d');
   const palette = ['#b65591','#a371cd','#dca052','#df7796','#76a89b','#ce7999'];
@@ -18,11 +19,13 @@
   }));
   const main=document.querySelector('main');
   const skip=document.querySelector('.skip');
-  let frame=0, skyEnd=performance.now()+4300, menuOpened=0, open=false;
+  const skyStart=performance.now()+(mobile.matches ? 2260 : 0);
+  let frame=0, skyEnd=skyStart+4300, menuOpened=0, open=false;
+  let wake=0, scrollUntil=0;
   let skyDirty=true, drawnSky=-Infinity, hadConfetti=false;
   const fit = (canvas, ctx) => {
     const w=canvas.clientWidth,h=canvas.clientHeight;
-    const maxScale=matchMedia('(pointer: coarse)').matches?1.5:2;
+    const maxScale=mobile.matches ? (canvas===sky ? 1 : 1.5) : 2;
     const scale=Math.min(devicePixelRatio||1,maxScale);
     if(canvas.width!==Math.round(w*scale)||canvas.height!==Math.round(h*scale)){
       canvas.width=Math.round(w*scale); canvas.height=Math.round(h*scale);
@@ -49,7 +52,8 @@
     frame=0;
     const animate=!reduced.matches && !document.body.classList.contains('paused');
     const t=animate?now/1000:0;
-    if(skyCtx&&(skyDirty||(animate&&now<skyEnd&&now-drawnSky>=24))){
+    const skyReady=open || (now>=Math.max(skyStart,scrollUntil) && !document.documentElement.classList.contains('touch-reading'));
+    if(skyCtx&&(skyDirty||(animate&&skyReady&&now<skyEnd&&now-drawnSky>=24))){
       skyDirty=false;
       drawnSky=now;
       skyCtx.clearRect(0,0,sw,sh);
@@ -79,9 +83,16 @@
       }
     }
     hadConfetti=raining;
-    if(animate&&!document.hidden&&(now<skyEnd||raining))queue();
+    if(animate&&!document.hidden){
+      if(raining || (skyReady && now<skyEnd)) queue();
+      else if(now<skyStart) scheduleSky(skyStart-now);
+    }
   }
   function queue(){ if(!frame) frame=requestAnimationFrame(paint); }
+  function scheduleSky(delay){
+    clearTimeout(wake);
+    wake=window.setTimeout(queue,delay);
+  }
   function setOpen(value, focus=false){
     open=value;
     menu.classList.toggle('is-open',open);
@@ -114,7 +125,20 @@
   document.addEventListener('focusin',event=>{
     if(open&&!menu.contains(event.target)&&!button.contains(event.target)) setOpen(false);
   });
-  window.addEventListener('scroll',()=>{skyEnd=performance.now()+1350;queue();},{passive:true});
+  window.addEventListener('scroll',()=>{
+    const now=performance.now();
+    if(mobile.matches && !open){
+      scrollUntil=now+160;
+      skyEnd=scrollUntil+1350;
+      scheduleSky(scrollUntil-now);
+    } else {
+      skyEnd=now+1350;
+      queue();
+    }
+  },{passive:true});
+  document.addEventListener('portfolio-touch-settled',()=>{
+    if(mobile.matches) scheduleSky(Math.max(0,scrollUntil-performance.now()));
+  });
   window.addEventListener('resize',size,{passive:true});
   document.addEventListener('visibilitychange',()=>{if(!document.hidden)queue();});
   document.addEventListener('portfolio-motion-change',()=>{skyDirty=true;skyEnd=performance.now()+1350;queue();});

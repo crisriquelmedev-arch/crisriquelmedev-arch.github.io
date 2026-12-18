@@ -4,6 +4,7 @@
   const firstCard = document.querySelector(".birthday-deck > .birthday-card");
 
   const media = matchMedia('(prefers-reduced-motion: reduce)');
+  const mobile = matchMedia('(hover: none) and (pointer: coarse)');
   const letters = Array.from(stage.querySelectorAll('.balloon-letter'), (el, i) => ({
     el, i, x: 0, y: 0, vx: 0, vy: 0, cx: 0, cy: 0, w: 0, h: 0, compression: 0, pressure: 0
   }));
@@ -12,6 +13,7 @@
   let raf = 0, idleTimer = 0, coverFrame = 0, last = 0, age = 0;
   let activeUntil = performance.now() + 4700, onScreen = true;
   let width = 0, height = 0, coveredAtY = window.scrollY;
+  let entrance = null;
   let entered = false, pointer = null, tapUntil = 0, covered = false;
 
   const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -30,6 +32,40 @@
       b.cx = b.el.offsetLeft + parent.left - origin.left + b.w * .5;
       b.cy = b.el.offsetTop + parent.top - origin.top + b.h * .53;
     }
+  }
+
+  function cancelEntrance() {
+    const group = entrance;
+    entrance = null;
+    group?.forEach(animation => animation.cancel());
+  }
+
+  function flyIn() {
+    if (entrance || entered) return;
+    const group = letters.map(b => {
+      const row = b.i >= 8 ? 1 : 0;
+      const delay = b.i % 8 * 82 + row * 290;
+      const startX = (b.i % 2 ? 1 : -1) * Math.min(width * .105, 78);
+      const startY = Math.min(415, height + 205) * (.93 + b.i % 4 * .025);
+      const frames = Array.from({length: 21}, (_, i) => {
+        const p = i / 20;
+        const flight = 1 - ease(p);
+        return {
+          offset: p,
+          transform: `translate3d(${startX * flight}px,${startY * flight}px,0) rotate(${startX * flight * .20}deg)`,
+          opacity: ease(clamp((p - .09) / .42, 0, 1))
+        };
+      });
+      return b.el.animate(frames, { duration: 1330, delay, fill: 'both' });
+    });
+    entrance = group;
+    Promise.all(group.map(animation => animation.finished)).then(() => {
+      if (entrance !== group) return;
+      entered = true;
+      cancelEntrance();
+      age = 0;
+      if (shouldRun()) raf = requestAnimationFrame(tick);
+    }, () => {});
   }
 
   function tick(now) {
@@ -128,7 +164,9 @@
     cancelAnimationFrame(raf);
     raf = 0;
     last = 0;
+    stage.classList.toggle('is-balloon-active', shouldRun());
     if (media.matches || document.body.classList.contains('paused')) {
+      cancelEntrance();
       entered = true;
       pointer = null;
       for (const b of letters) {
@@ -138,12 +176,16 @@
       }
     } else if (shouldRun()) {
       measure();
-      raf = requestAnimationFrame(tick);
+      if (mobile.matches && !entered && typeof stage.animate === 'function') flyIn();
+      else raf = requestAnimationFrame(tick);
+    } else if (entrance) {
+      cancelEntrance();
+      entered = true;
     }
   }
 
   function point(event, touch = false) {
-    if (!shouldRun()) return;
+    if (!shouldRun() || entrance) return;
     const rect = stage.getBoundingClientRect();
     const x = event.clientX - rect.left;
     pointer = { x, y: event.clientY - rect.top, dir: Math.sign(x - (pointer?.x ?? x - 1)) || pointer?.dir || 1, touch };
@@ -157,13 +199,14 @@
   function checkCover() {
     coverFrame = 0;
     coveredAtY = window.scrollY;
-    const next = !!firstCard && firstCard.getBoundingClientRect().top <= stage.getBoundingClientRect().top + 8;
+    const next = !mobile.matches && !!firstCard && firstCard.getBoundingClientRect().top <= stage.getBoundingClientRect().top + 8;
     if (covered === next) return;
     covered = next;
     if (covered) pointer = null;
     update();
   }
   window.addEventListener('scroll', () => {
+    if (mobile.matches) return;
     const y = window.scrollY;
     if (covered && y >= coveredAtY) { coveredAtY = y; return; }
     if (!coverFrame) coverFrame = requestAnimationFrame(checkCover);
