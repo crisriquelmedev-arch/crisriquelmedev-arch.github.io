@@ -16,7 +16,8 @@
     liftPhase: variant(i, 0) * 2 * Math.PI, liftRate: .66 + variant(i, 1) * 1.03,
     liftRange: 2.4 + variant(i, 2) * 2.6,
     driftPhase: variant(i, 3) * 2 * Math.PI, driftRate: .58 + variant(i, 4) * .63,
-    turnPhase: variant(i, 5) * 2 * Math.PI, turnRate: .61 + variant(i, 6) * .92
+    turnPhase: variant(i, 5) * 2 * Math.PI, turnRate: .61 + variant(i, 6) * .92,
+    landDelay: variant(i, 7) * .12, landStrength: 28 + variant(i, 8) * 9
   }));
   const rows = Array.from(stage.querySelectorAll('.balloon-word'), row =>
     letters.filter(letter => letter.el.parentNode === row));
@@ -44,6 +45,8 @@
     }
   }
 
+  const sideFor = b => b.i % 2 ? 1 : -1;
+
   function tick(now) {
     raf = 0;
     if (!shouldRun()) { last = 0; return; }
@@ -63,9 +66,20 @@
       const progress = entered ? 1 : clamp((t - delay) / (phone ? 1.23 : 1.48), 0, 1);
       // One continuous transform: the drift is already active as the flight settles.
       const flight = phone ? (1 - progress) ** 2 * (1 + 1.35 * progress) : 1 - ease(progress);
-      const side = b.i % 2 ? 1 : -1;
+      const side = sideFor(b);
       b.fx = side * (phone ? Math.min(width * .072, 38) : Math.min(width * .105, 78)) * flight;
       b.fy = (phone ? mobileRise : Math.min(290, height * .9 + 140)) * (.79 + b.i % 4 * .07) * flight;
+      b.land = 0;
+      if (phone && t > .78 && t < 2.03) {
+        // Blend a small overshoot into the rise itself. The envelope has zero
+        // velocity at its ends, so the existing drift never needs to restart.
+        const u = clamp((t - .78 - b.landDelay) / 1.12, 0, 1);
+        const edge = u * (1 - u);
+        const wave = 16 * edge * edge * (1 - 2 * u);
+        b.land = wave * b.landStrength * (wave > 0 ? 1 : .34);
+        b.fy -= b.land;
+        b.fx += side * b.land * .22;
+      }
       b.progress = progress;
       b.compression *= Math.exp(-dt * 11);
       const bob = phone ? Math.sin(t * b.liftRate + b.liftPhase) * Math.min(b.liftRange, b.h * .08)
@@ -123,7 +137,7 @@
       b.x = clamp(b.x, Math.max(-limit, b.w*.43 - b.cx), Math.min(limit, width - b.cx - b.w*.43));
       b.y = clamp(b.y, -21, 21);
       const tilt = Math.sin(phone ? t * b.turnRate + b.turnPhase : t * 1.15 + b.i * 1.9) * 1.9 + clamp(b.vx * .04, -9, 9);
-      const flightTilt = b.fx * (phone ? .13 : .20);
+      const flightTilt = b.fx * (phone ? .13 : .20) - sideFor(b) * b.land * .14;
       const squash = phone ? b.compression * .3 : b.compression;
       b.el.style.transform = 'translate3d(' + (b.x+b.fx).toFixed(2) + 'px,' + (b.y+b.fy).toFixed(2) + 'px,0) rotate(' + (tilt+flightTilt).toFixed(2) + 'deg) scale(' + (1-squash).toFixed(3) + ',' + (1+squash*.4).toFixed(3) + ')';
       if (!entered) b.el.style.opacity = String(ease(clamp(b.progress * 2.45,0,1)));
