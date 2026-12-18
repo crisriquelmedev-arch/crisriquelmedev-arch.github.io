@@ -12,7 +12,7 @@
     return ((n ^ (n >>> 16)) >>> 0) / 4294967296;
   };
   const letters = Array.from(stage.querySelectorAll('.balloon-letter'), (el, i) => ({
-    el, i, x: 0, y: 0, vx: 0, vy: 0, cx: 0, cy: 0, w: 0, h: 0, compression: 0, pressure: 0,
+    el, i, x: 0, y: 0, vx: 0, vy: 0, cx: 0, cy: 0, w: 0, h: 0, compression: 0, pressure: 0, lastOpacity: null,
     liftPhase: variant(i, 0) * 2 * Math.PI, liftRate: .66 + variant(i, 1) * 1.03,
     liftRange: 2.4 + variant(i, 2) * 2.6,
     driftPhase: variant(i, 3) * 2 * Math.PI, driftRate: .58 + variant(i, 4) * .63,
@@ -203,7 +203,13 @@
       const flightTilt = b.fx * (phone ? .13 : .20) - sideFor(b) * b.land * .14;
       const squash = phone ? b.compression * .3 : b.compression;
       b.el.style.transform = 'translate3d(' + (b.x+b.fx).toFixed(2) + 'px,' + (b.y+b.fy).toFixed(2) + 'px,0) rotate(' + (tilt+flightTilt).toFixed(2) + 'deg) scale(' + (1-squash).toFixed(3) + ',' + (1+squash*.4).toFixed(3) + ')';
-      if (!entered) b.el.style.opacity = String(ease(clamp(b.progress * 2.45,0,1)));
+      if (!entered) {
+        const opacity = ease(clamp(b.progress * 2.45, 0, 1));
+        if (opacity !== b.lastOpacity) {
+          b.lastOpacity = opacity;
+          b.el.style.opacity = String(opacity);
+        }
+      }
     }
     if (!entered && age >= (phone ? 1.25 : 2.0)) {
       entered = true;

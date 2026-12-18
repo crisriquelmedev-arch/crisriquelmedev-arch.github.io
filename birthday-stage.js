@@ -28,22 +28,36 @@
       canvas.width=Math.round(w*scale); canvas.height=Math.round(h*scale);
     }
     ctx?.setTransform(scale,0,0,scale,0,0);
-    return [w,h];
+    return [w,h,scale];
   };
-  let sw=0,sh=0,pw=0,ph=0;
+  let sw=0,sh=0,skyScale=1,pw=0,ph=0;
   function size(){
-    [sw,sh]=fit(sky,skyCtx); [pw,ph]=fit(confetti,partyCtx);
+    [sw,sh,skyScale]=fit(sky,skyCtx); [pw,ph]=fit(confetti,partyCtx);
     skyDirty=true;
     queue();
   }
-  function star(ctx,r){
-    ctx.beginPath();
+  // The stars change position, rotation and opacity, not their geometry.
+  const starPaths = typeof Path2D === 'function' ? new Map() : null;
+  function traceStar(path,r){
     for(let i=0;i<8;i++){
       const a=i*Math.PI/4-Math.PI/2,d=i%2?r*.27:r;
-      if(i) ctx.lineTo(Math.cos(a)*d,Math.sin(a)*d);
-      else ctx.moveTo(Math.cos(a)*d,Math.sin(a)*d);
+      if(i) path.lineTo(Math.cos(a)*d,Math.sin(a)*d);
+      else path.moveTo(Math.cos(a)*d,Math.sin(a)*d);
     }
-    ctx.closePath();ctx.fill();
+    path.closePath();
+  }
+  function star(ctx,r){
+    if (!starPaths) {
+      ctx.beginPath();traceStar(ctx,r);ctx.fill();
+      return;
+    }
+    let path=starPaths.get(r);
+    if (!path) {
+      path=new Path2D();
+      traceStar(path,r);
+      starPaths.set(r,path);
+    }
+    ctx.fill(path);
   }
   function paint(now){
     frame=0;
@@ -54,12 +68,16 @@
       drawnSky=now;
       skyCtx.clearRect(0,0,sw,sh);
       for(const s of stars){
-        skyCtx.save();
-        skyCtx.translate(s.x*sw+Math.sin(t*.68+s.phase)*6,s.y*sh+Math.cos(t*.55+s.phase)*8);
-        skyCtx.rotate(Math.sin(t*.5+s.phase)*.38);
+        const x=s.x*sw+Math.sin(t*.68+s.phase)*6;
+        const y=s.y*sh+Math.cos(t*.55+s.phase)*8;
+        const angle=Math.sin(t*.5+s.phase)*.38;
+        const cos=Math.cos(angle)*skyScale,sin=Math.sin(angle)*skyScale;
+        skyCtx.setTransform(cos,sin,-sin,cos,x*skyScale,y*skyScale);
         skyCtx.fillStyle=s.color;skyCtx.globalAlpha=.31+Math.sin(t*1.6+s.phase)*.15;
-        star(skyCtx,s.r);skyCtx.restore();
+        star(skyCtx,s.r);
       }
+      skyCtx.setTransform(skyScale,0,0,skyScale,0,0);
+      skyCtx.globalAlpha=1;
     }
     const p=(now-menuOpened)/1000;
     const raining=animate&&open&&p<4.2;
