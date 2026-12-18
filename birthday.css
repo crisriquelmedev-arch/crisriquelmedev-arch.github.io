@@ -1195,3 +1195,24 @@ html.party-edition.toolbox-open { overflow:hidden; }
   .party-edition .balloon-letter .foil-seam { opacity: .25; }
   .party-edition .balloon-letter stop[offset="0.26"] { stop-color: #ffdfef; }
 }
+
+/* The mobile menu overlays the deck; it does not reserve a second top margin. */
+@media (hover: none) and (pointer: coarse) {
+  html.party-edition { scroll-padding-top: var(--card-inset); }
+  .party-edition .hero { scroll-margin-top: max(0px, calc(var(--party-header) - var(--card-inset))); }
+  .party-edition .birthday-deck { row-gap: max(calc(var(--card-inset) + 3px), clamp(23px, 5vw, 70px)); }
+  .party-edition .birthday-deck > .birthday-card {
+    min-height: calc(100svh - 2 * var(--card-inset));
+  }
+  .party-edition .birthday-deck > .birthday-card:not(.resume-card) {
+    padding-top: max(42px, 5vw);
+  }
+  .balloon-letter { -webkit-touch-callout: none; user-select: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .balloon-letter.balloon-returning { transition: translate 480ms cubic-bezier(.22,.62,.27,1); }
+  .balloon-letter.balloon-held { z-index: 2; cursor: grabbing; }
+}
+@media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
+  .balloon-letter:not(.balloon-held) { cursor: grab; }
+}

@@ -162,7 +162,7 @@
   }
 
   function point(event, touch = false) {
-    if (!shouldRun()) return;
+    if (!shouldRun() || held) return;
     const rect = stage.getBoundingClientRect();
     const x = event.clientX - rect.left;
     pointer = { x, y: event.clientY - rect.top, dir: Math.sign(x - (pointer?.x ?? x - 1)) || pointer?.dir || 1, touch };
@@ -172,6 +172,112 @@
     idleTimer = 0;
     if (!raf) raf = requestAnimationFrame(tick);
   }
+
+  // The decoration follows a deliberate grab, without claiming normal mobile swipes.
+  const hero = stage.closest('.hero-intro');
+  let held = null, pending = null, holdTimer = 0, dragFrame = 0;
+
+  const canGrab = () => entered && !!hero && shouldRun() &&
+    !document.documentElement.classList.contains('party-menu-open');
+  function clearPending() {
+    clearTimeout(holdTimer);
+    pending = null;
+  }
+  function grab(el, id, type, x, y) {
+    if (!canGrab() || held) return;
+    const rect = el.getBoundingClientRect();
+    const area = hero.getBoundingClientRect();
+    const [priorX = 0, priorY = 0] = getComputedStyle(el).translate
+      .split(' ').map(value => parseFloat(value) || 0);
+    held = {
+      el, id, type, x, y, priorX, priorY, dx: 0, dy: 0,
+      left: Math.max(area.left, 0) + 6 - rect.left,
+      right: Math.min(area.right, innerWidth) - 6 - rect.right,
+      top: Math.max(area.top, 0) + 8 - rect.top,
+      bottom: Math.min(area.bottom, innerHeight) - 8 - rect.bottom
+    };
+    pointer = null;
+    el.classList.remove('balloon-returning');
+    el.style.translate = `${priorX}px ${priorY}px`;
+    el.classList.add('balloon-held');
+  }
+  function moveGrab(x, y) {
+    if (!held) return;
+    held.dx = clamp(x - held.x, Math.min(held.left, 0), Math.max(held.right, 0));
+    held.dy = clamp(y - held.y, Math.min(held.top, 0), Math.max(held.bottom, 0));
+    if (dragFrame) return;
+    dragFrame = requestAnimationFrame(() => {
+      dragFrame = 0;
+      if (held) held.el.style.translate = `${held.priorX + held.dx}px ${held.priorY + held.dy}px`;
+    });
+  }
+  function releaseGrab() {
+    clearPending();
+    if (!held) return;
+    const { el } = held;
+    held = null;
+    cancelAnimationFrame(dragFrame);
+    dragFrame = 0;
+    el.classList.remove('balloon-held');
+    el.classList.add('balloon-returning');
+    el.style.removeProperty('translate');
+  }
+  stage.addEventListener('pointerdown', event => {
+    const el = event.target.closest('.balloon-letter');
+    if (!el || event.pointerType === 'touch' || event.button || !canGrab()) return;
+    event.preventDefault();
+    grab(el, event.pointerId, 'pointer', event.clientX, event.clientY);
+    if (held?.id === event.pointerId) el.setPointerCapture(event.pointerId);
+  });
+  stage.addEventListener('pointermove', event => {
+    if (held?.type === 'pointer' && held.id === event.pointerId)
+      moveGrab(event.clientX, event.clientY);
+  }, {passive: true});
+  for (const type of ['pointerup', 'pointercancel', 'lostpointercapture']) {
+    stage.addEventListener(type, event => {
+      if (held?.type === 'pointer' && held.id === event.pointerId) releaseGrab();
+    });
+  }
+  stage.addEventListener('touchstart', event => {
+    clearPending();
+    const el = event.target.closest('.balloon-letter');
+    if (!el || event.touches.length !== 1 || !canGrab()) return;
+    const finger = event.touches[0];
+    pending = { el, id: finger.identifier, x: finger.clientX, y: finger.clientY };
+    holdTimer = window.setTimeout(() => {
+      const start = pending;
+      clearPending();
+      if (start) grab(start.el, start.id, 'touch', start.x, start.y);
+    }, 215);
+  }, {passive: true});
+  stage.addEventListener('touchmove', event => {
+    const drag = held?.type === 'touch' ? held : pending;
+    if (!drag) return;
+    if (event.touches.length !== 1) { releaseGrab(); return; }
+    const finger = event.touches[0];
+    if (finger.identifier !== drag.id) return;
+    if (held?.type !== 'touch') {
+      if (Math.hypot(finger.clientX - drag.x, finger.clientY - drag.y) > 8) clearPending();
+      return;
+    }
+    if (!event.cancelable) { releaseGrab(); return; }
+    event.preventDefault();
+    event.stopImmediatePropagation();
+    moveGrab(finger.clientX, finger.clientY);
+  }, {capture: true, passive: false});
+  for (const type of ['touchend', 'touchcancel']) {
+    window.addEventListener(type, event => {
+      if (pending || (held?.type === 'touch' &&
+          (type === 'touchcancel' || [...event.changedTouches].some(p => p.identifier === held.id)))) releaseGrab();
+    }, {capture: true, passive: true});
+  }
+  stage.addEventListener('contextmenu', event => {
+    if ((held || pending) && event.target.closest('.balloon-letter')) event.preventDefault();
+  });
+  window.addEventListener('blur', releaseGrab);
+  document.addEventListener('visibilitychange', releaseGrab);
+  document.addEventListener('portfolio-motion-change', releaseGrab);
+  media.addEventListener('change', releaseGrab);
 
   function checkCover() {
     coverFrame = 0;
@@ -197,6 +303,7 @@
   document.addEventListener('visibilitychange', update);
   new ResizeObserver(measure).observe(stage);
   new IntersectionObserver(([entry]) => {
+    if (onScreen === entry.isIntersecting) return;
     onScreen = entry.isIntersecting;
     if (!onScreen) pointer = null;
     update();
