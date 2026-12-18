@@ -20,11 +20,53 @@ function setProjectTitle(heading, project) {
   }, {once: true});
   heading.replaceChildren(logo, document.createTextNode(' '), edition);
 }
+// Keep the source screenshots untouched. Overlay the exact wordmark only on the old branding area.
+function brandedShot(shot, cover = false) {
+  const logo = shot.brand === 'windows' ? 'nycom-os-wordmark.svg' : 'nycom-os-wordmark-light.svg';
+  return `<div class="tpv-shot tpv-shot--${shot.brand}${cover ? ' tpv-shot--cover' : ''}"><img class="tpv-shot-image" src="${shot.src}" alt="${shot.alt}" width="${shot.width}" height="${shot.height}" loading="lazy" decoding="async"><span class="tpv-shot-brand" aria-hidden="true"><img src="assets/${logo}" width="499" height="44" alt="" decoding="async"><b>TPV</b></span></div>`;
+}
+function renderProjectCarousel(gallery, shots) {
+  const figure = document.createElement('figure');
+  const label = document.createElement('figcaption');
+  label.className = 'tpv-carousel-status';
+  label.setAttribute('aria-live', 'polite');
+  const stage = document.createElement('div');
+  stage.id = 'tpv-carousel-slide';
+  figure.append(stage, label);
+
+  const dots = document.createElement('div');
+  dots.className = 'tpv-carousel-dots';
+  dots.setAttribute('role', 'group');
+  dots.setAttribute('aria-label', 'Capturas del TPV');
+  const slides = shots.map((shot) => {
+    const wrapper = document.createElement('div');
+    wrapper.innerHTML = brandedShot(shot);
+    return wrapper.firstElementChild;
+  });
+  const buttons = shots.map((shot, index) => {
+    const dot = document.createElement('button');
+    dot.type = 'button';
+    dot.setAttribute('aria-label', `Captura ${index + 1} de ${shots.length}: ${shot.caption}`);
+    dot.setAttribute('aria-controls', stage.id);
+    dot.addEventListener('click', () => selectSlide(index));
+    return dot;
+  });
+
+  function selectSlide(index) {
+    if (stage.firstElementChild === slides[index]) return;
+    stage.replaceChildren(slides[index]);
+    label.textContent = shots[index].caption;
+    buttons.forEach((dot, i) => dot.setAttribute('aria-pressed', String(i === index)));
+  }
+  dots.append(...buttons);
+  gallery.replaceChildren(figure, dots);
+  selectSlide(0);
+}
 projects.forEach((p, i) => {
   const article = document.createElement('article');
   article.className = 'project project--' + p.kind + (i === 0 ? ' project--featured' : '');
-  const detail = p.detailImage ? `<img class="project-shot project-shot--detail" src="${p.detailImage}" alt="${p.detailAlt}" width="366" height="202" loading="lazy" decoding="async">` : '';
-  article.innerHTML = `<figure class="project-media"><div class="project-frames"><img class="project-shot" src="${p.image}" alt="${p.imageAlt}" width="${p.imageWidth}" height="${p.imageHeight}" loading="lazy" decoding="async">${detail}</div><figcaption>${p.caption}</figcaption></figure><div class="project-info"><p class="project-category">${p.category}</p><h3></h3><p class="project-summary">${p.subtitle}</p><div class="tags">${p.tags.map((t) => `<span class="tag">${t}</span>`).join('')}</div><button type="button" aria-label="Ver proyecto: ${p.title}"><img src="assets/project-button-open.webp?v=2" width="560" height="213" alt="" decoding="async"></button></div>`;
+  const cover = p.shots ? brandedShot({src: p.image, alt: p.imageAlt, width: p.imageWidth, height: p.imageHeight, brand: 'sidebar'}, true) : `<img class="project-shot" src="${p.image}" alt="${p.imageAlt}" width="${p.imageWidth}" height="${p.imageHeight}" loading="lazy" decoding="async">`;
+  article.innerHTML = `<figure class="project-media"><div class="project-frames">${cover}</div><figcaption>${p.caption}</figcaption></figure><div class="project-info"><p class="project-category">${p.category}</p><h3></h3><p class="project-summary">${p.subtitle}</p><div class="tags">${p.tags.map((t) => `<span class="tag">${t}</span>`).join('')}</div><button type="button" aria-label="Ver proyecto: ${p.title}"><img src="assets/project-button-open.webp?v=2" width="560" height="213" alt="" decoding="async"></button></div>`;
   setProjectTitle(article.querySelector('h3'), p);
   article
     .querySelector('button')
@@ -52,23 +94,21 @@ function openProject(i) {
       return s;
     })
   );
-  const shots = [{ src: p.image, alt: p.imageAlt, width: p.imageWidth, height: p.imageHeight, caption: p.detailImage ? 'Sala · Detalle de la comanda' : p.caption }];
-  if (p.detailImage) shots.push({ src: p.detailImage, alt: p.detailAlt, width: 366, height: 202, caption: 'Cocina · La misma comanda' });
   const gallery = document.getElementById('dialog-gallery');
-  gallery.classList.toggle('has-two-shots', shots.length === 2);
-  gallery.replaceChildren(...shots.map(({ src, alt, width, height, caption }) => {
+  gallery.classList.toggle('has-tpv-carousel', Boolean(p.shots));
+  if (p.shots) {
+    renderProjectCarousel(gallery, p.shots);
+  } else {
     const figure = document.createElement('figure');
-    const image = new Image();
-    image.src = src;
-    image.alt = alt;
-    image.width = width;
-    image.height = height;
+    const image = new Image(p.imageWidth, p.imageHeight);
+    image.src = p.image;
+    image.alt = p.imageAlt;
     image.decoding = 'async';
     const label = document.createElement('figcaption');
-    label.textContent = caption;
+    label.textContent = p.caption;
     figure.append(image, label);
-    return figure;
-  }));
+    gallery.replaceChildren(figure);
+  }
   document.dispatchEvent(new Event('portfolio-freeze-cards'));
   dialog.showModal();
   dialog.scrollTop = 0;

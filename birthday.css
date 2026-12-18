@@ -832,13 +832,6 @@ html.party-edition { scroll-behavior: auto; }
   border-radius: 8px; border: 1px solid #52354f22;
   box-shadow: 0 9px 22px #45233c26;
 }
-.party-edition .project--tpv .project-frames { padding: 0 11% 11% 0; }
-.party-edition .project--tpv .project-shot--detail {
-  position: absolute;
-  right: 0; bottom: 0; width: 46%; max-width: 252px;
-  aspect-ratio: 366 / 202;
-  box-shadow: 0 8px 18px #41243949;
-}
 .party-edition .project--web .project-shot { object-fit: contain; background: #151515; }
 .party-edition .project-media figcaption {
   font: 600 .72rem/1.35 'DM Sans', sans-serif;
@@ -910,7 +903,6 @@ html.party-edition { scroll-behavior: auto; }
     justify-self: center; width: min(86%, 310px); padding: 8px 10px 9px;
     gap: 7px;
   }
-  .party-edition #project-list .project--tpv .project-frames { padding: 0 9% 9% 0; }
   .party-edition #project-list .project-media figcaption { font-size: .68rem; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -969,7 +961,6 @@ html.party-edition { scrollbar-gutter: stable; }
   margin-block: clamp(18px,2.7vw,32px) clamp(17px,2vw,24px); padding: clamp(10px,1.9vw,20px);
   border-radius: 16px; background: linear-gradient(155deg,#f7e8e7,#f3e5ee);
 }
-.project-dialog-gallery.has-two-shots { grid-template-columns: minmax(0,1.75fr) minmax(0,1fr); align-items: center; }
 .project-dialog-gallery figure { margin: 0; }
 .project-dialog-gallery img {
   display: block; width: 100%; height: auto;
@@ -991,7 +982,6 @@ html.party-edition { scrollbar-gutter: stable; }
 #project-dialog .project-site-link:hover { color:#3e1735; text-decoration-thickness:2px; }
 #project-dialog .project-site-link:focus-visible { outline:2px solid #722c57; outline-offset:3px; }
 @media (max-width: 680px) {
-  .project-dialog-gallery.has-two-shots { grid-template-columns: minmax(0,1fr); }
   .party-edition #project-dialog { max-height: 88svh; }
 }
 
@@ -1230,3 +1220,42 @@ html.party-edition.toolbox-open { overflow:hidden; }
 .party-edition .project-title--nycom span {
   flex: none; font-size: clamp(1rem, 3.8vw, 1.4rem); line-height: 1;
 }
+
+/* Position the new brand in the original logo area, without altering the UI captures. */
+.tpv-shot { position: relative; overflow: hidden; min-width: 0; border-radius: 8px; container-type: inline-size; }
+.tpv-shot--cover { aspect-ratio: 2.45; box-shadow: 0 9px 22px #45233c26; }
+.tpv-shot img.tpv-shot-image { display: block; width: 100%; height: auto; border: 0; border-radius: 0; box-shadow: none; }
+.tpv-shot-brand {
+  position: absolute; display: flex; align-items: center; justify-content: flex-start;
+  white-space: nowrap; gap: .55cqw; padding-inline: .7cqw; color: #f7f6f2;
+  background: #17212b; font: 800 1.65cqw/1 'DM Sans', sans-serif;
+}
+.tpv-shot-brand img {
+  display: block; flex: none; width: 12.2cqw; height: auto;
+  border: 0; border-radius: 0; box-shadow: none;
+}
+.tpv-shot--sidebar .tpv-shot-brand { left: 2.6%; top: 1.08cqw; width: 14.6%; height: 5.32cqw; justify-content: center; gap: .32cqw; font-size: .96cqw; }
+.tpv-shot--sidebar .tpv-shot-brand img { width: 10.4cqw; }
+.tpv-shot--windows .tpv-shot-brand { top: 1.35cqw; left: 1.15%; width: 22%; height: 3.15cqw; color: #111724; background: #fbf8ff; }
+.tpv-shot--pilot .tpv-shot-brand { top: 7.1cqw; left: 6.8%; width: 30%; height: 2.7cqw; }
+.tpv-shot--pilot .tpv-shot-brand img { width: 20cqw; }
+
+/* Trim empty space below the Windows tables without cropping controls. */
+.tpv-shot--windows { aspect-ratio: 1280 / 900; }
+
+.project-dialog-gallery.has-tpv-carousel { gap: 5px; }
+.has-tpv-carousel .tpv-shot { aspect-ratio: 1280 / 900; }
+.has-tpv-carousel .tpv-carousel-status { text-align: center; }
+.tpv-carousel-dots { display: flex; justify-content: center; gap: 2px; }
+#project-dialog .tpv-carousel-dots button {
+  appearance: none; display: grid; place-items: center;
+  inline-size: 44px; block-size: 44px; min-inline-size: 44px; min-block-size: 44px;
+  padding: 0; border: 0; border-radius: 50%; background: transparent;
+  box-shadow: none; cursor: pointer; color: #764266;
+}
+#project-dialog .tpv-carousel-dots button::before {
+  content: ''; inline-size: 9px; block-size: 9px;
+  border-radius: 50%; border: 1.5px solid currentColor;
+}
+#project-dialog .tpv-carousel-dots button[aria-pressed="true"]::before { background: currentColor; }
+#project-dialog .tpv-carousel-dots button:focus-visible { outline: 2px solid currentColor; outline-offset: -5px; }

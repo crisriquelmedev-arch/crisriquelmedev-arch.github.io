@@ -6,15 +6,18 @@ window.portfolioProjects = [
     subtitle: 'Un TPV para bares y restaurantes pequeños: de la mesa a cocina, con la comanda visible en ambos lados.',
     category: 'Producto propio · Hostelería',
     kind: 'tpv',
-    description: 'El reto es que sala y cocina puedan seguir el mismo pedido sin tener que repetirlo ni preguntar en qué estado está. La ficha muestra el mismo pedido desde las dos pantallas.',
-    next: 'La demo web utiliza un local y pedidos ficticios. El producto está en desarrollo; la captura no representa una instalación en producción.',
+    description: 'El reto es reunir el trabajo de sala, el seguimiento de pedidos y el control de caja sin perder de vista lo que está pasando durante el servicio. En la ficha se muestran la sala en Windows, la caja del piloto y la vista de finanzas.',
+    next: 'Las capturas proceden de una demo y un piloto con datos ficticios. La marca se ha actualizado en el portafolio; no muestran cobros reales ni una instalación en producción.',
     tags: ['React', 'Express', 'SQLite'],
-    image: 'assets/portfolio-tpv-sala.webp',
-    imageWidth: 1082, imageHeight: 405,
-    imageAlt: 'Detalle de una comanda de prueba en la vista de sala del TPV',
-    detailImage: 'assets/portfolio-tpv-cocina.webp',
-    detailAlt: 'La misma comanda lista para empezar a preparar en cocina',
-    caption: 'Sala y cocina · Datos de prueba'
+    image: 'assets/nycom-tpv-resumen.png',
+    imageWidth: 1280, imageHeight: 900,
+    imageAlt: 'Resumen del servicio con métricas y estado de pedidos de demostración',
+    caption: 'Resumen del servicio · Datos de prueba',
+    shots: [
+      { src: 'assets/nycom-tpv-sala.png', width: 984, height: 911, brand: 'windows', caption: 'Sala en Windows', alt: 'Vista de sala con dos mesas libres en un restaurante ficticio' },
+      { src: 'assets/nycom-tpv-caja.png', width: 1280, height: 900, brand: 'pilot', caption: 'Caja y turno · Piloto técnico', alt: 'Turno abierto con fondo inicial y cobros simulados' },
+      { src: 'assets/nycom-tpv-finanzas.png', width: 1280, height: 900, brand: 'sidebar', caption: 'Finanzas · Datos de prueba', alt: 'Vista de movimientos de demostración y cierre de caja' }
+    ]
   },
   {
     title: 'NYCOM OS CRM',
