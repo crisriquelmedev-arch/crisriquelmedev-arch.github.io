@@ -700,7 +700,7 @@ html.party-edition { scroll-behavior: auto; }
 }
 .party-edition .story-facts .facts { grid-area:auto; min-width:0; }
 .party-edition .story-facts .sticker-story {
-  position:relative; width:100%; transform:rotate(8deg);
+  position:relative; width:100%; transform:rotate(-13deg);
 }
 @media (min-width:840px) and (max-width:1090px) {
   .party-edition .story-facts { grid-template-columns:minmax(0,1fr) min(33%,102px); gap:12px; }
