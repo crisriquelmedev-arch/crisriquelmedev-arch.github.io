@@ -1217,3 +1217,16 @@ html.party-edition.toolbox-open { overflow:hidden; }
 @media (hover: hover) and (pointer: fine) and (prefers-reduced-motion: no-preference) {
   .balloon-letter:not(.balloon-held) { cursor: grab; }
 }
+
+/* Use the brand wordmark with a real, readable product suffix. */
+.party-edition .project-title--nycom {
+  display: inline-flex; align-items: center; gap: clamp(6px, 1.15vw, 11px);
+  max-inline-size: 100%; min-inline-size: 0; white-space: nowrap;
+}
+.party-edition .project-title--nycom img {
+  display: block; flex: 0 1 auto; min-inline-size: 0;
+  inline-size: clamp(112px, 42vw, 188px); block-size: auto;
+}
+.party-edition .project-title--nycom span {
+  flex: none; font-size: clamp(1rem, 3.8vw, 1.4rem); line-height: 1;
+}

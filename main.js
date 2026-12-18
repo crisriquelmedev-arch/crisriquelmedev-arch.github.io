@@ -1,11 +1,31 @@
 'use strict';
 const list = document.getElementById('project-list');
 const projects = window.portfolioProjects ?? [];
+function setProjectTitle(heading, project) {
+  heading.classList.toggle('project-title--nycom', Boolean(project.edition));
+  if (!project.edition) {
+    heading.textContent = project.title;
+    return;
+  }
+  const logo = new Image(499, 44);
+  logo.src = 'assets/nycom-os-wordmark.svg';
+  logo.alt = 'NYCOM OS';
+  logo.decoding = 'async';
+  const edition = document.createElement('span');
+  edition.textContent = project.edition;
+  logo.addEventListener('error', () => {
+    if (logo.parentNode !== heading) return;
+    heading.classList.remove('project-title--nycom');
+    heading.textContent = project.title;
+  }, {once: true});
+  heading.replaceChildren(logo, document.createTextNode(' '), edition);
+}
 projects.forEach((p, i) => {
   const article = document.createElement('article');
   article.className = 'project project--' + p.kind + (i === 0 ? ' project--featured' : '');
   const detail = p.detailImage ? `<img class="project-shot project-shot--detail" src="${p.detailImage}" alt="${p.detailAlt}" width="366" height="202" loading="lazy" decoding="async">` : '';
-  article.innerHTML = `<figure class="project-media"><div class="project-frames"><img class="project-shot" src="${p.image}" alt="${p.imageAlt}" width="${p.imageWidth}" height="${p.imageHeight}" loading="lazy" decoding="async">${detail}</div><figcaption>${p.caption}</figcaption></figure><div class="project-info"><p class="project-category">${p.category}</p><h3>${p.title}</h3><p class="project-summary">${p.subtitle}</p><div class="tags">${p.tags.map((t) => `<span class="tag">${t}</span>`).join('')}</div><button type="button" aria-label="Ver proyecto: ${p.title}"><img src="assets/project-button-open.webp?v=2" width="560" height="213" alt="" decoding="async"></button></div>`;
+  article.innerHTML = `<figure class="project-media"><div class="project-frames"><img class="project-shot" src="${p.image}" alt="${p.imageAlt}" width="${p.imageWidth}" height="${p.imageHeight}" loading="lazy" decoding="async">${detail}</div><figcaption>${p.caption}</figcaption></figure><div class="project-info"><p class="project-category">${p.category}</p><h3></h3><p class="project-summary">${p.subtitle}</p><div class="tags">${p.tags.map((t) => `<span class="tag">${t}</span>`).join('')}</div><button type="button" aria-label="Ver proyecto: ${p.title}"><img src="assets/project-button-open.webp?v=2" width="560" height="213" alt="" decoding="async"></button></div>`;
+  setProjectTitle(article.querySelector('h3'), p);
   article
     .querySelector('button')
     .addEventListener('click', () => openProject(i));
@@ -17,7 +37,7 @@ function openProject(i) {
   if (dialog.open) return;
   const p = projects[i];
   document.getElementById('dialog-status').textContent = p.category;
-  document.getElementById('dialog-title').textContent = p.title;
+  setProjectTitle(document.getElementById('dialog-title'), p);
   document.getElementById('dialog-description').textContent = p.description;
   document.getElementById('dialog-next').textContent = p.next;
   const site = document.getElementById('dialog-site');

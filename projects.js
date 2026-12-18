@@ -2,6 +2,7 @@
 window.portfolioProjects = [
   {
     title: 'NYCOM OS TPV',
+    edition: 'TPV',
     subtitle: 'Un TPV para bares y restaurantes pequeños: de la mesa a cocina, con la comanda visible en ambos lados.',
     category: 'Producto propio · Hostelería',
     kind: 'tpv',
@@ -17,6 +18,7 @@ window.portfolioProjects = [
   },
   {
     title: 'NYCOM OS CRM',
+    edition: 'CRM',
     subtitle: 'Clientes, oportunidades y presupuestos en un solo sitio, sin perder de vista el próximo seguimiento.',
     category: 'Producto propio · Gestión comercial',
     kind: 'crm',
