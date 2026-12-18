@@ -47,6 +47,58 @@
 
   const sideFor = b => b.i % 2 ? 1 : -1;
 
+  function pushFromGrab(dt) {
+    if (!held) return;
+    const { balloon: hand, priorX, priorY, dx, dy } = held;
+    const x = hand.cx + hand.x + hand.fx + priorX + dx;
+    const y = hand.cy + hand.y + hand.fy + priorY + dy;
+    const fromX = held.contactX ?? x, fromY = held.contactY ?? y;
+    const sx = x - fromX, sy = y - fromY;
+    held.contactX = x;
+    held.contactY = y;
+    let touching = 0;
+    for (const b of letters) {
+      if (b === hand) continue;
+      const rx = (hand.w + b.w) * .46;
+      const ry = (hand.h + b.h) * .30;
+      if (!rx || !ry) continue;
+      const bx = b.cx + b.x + b.fx, by = b.cy + b.y + b.fy;
+      const ax = (bx - fromX) / rx, ay = (by - fromY) / ry;
+      const ux = sx / rx, uy = sy / ry;
+      // Check the whole pointer path, so a quick swipe cannot skip a balloon.
+      const speed2 = ux * ux + uy * uy;
+      const t = speed2 > .00001 ? clamp((ax * ux + ay * uy) / speed2, 0, 1) : 0;
+      const ex = (bx - x) / rx, ey = (by - y) / ry;
+      const end2 = ex * ex + ey * ey;
+      const nx = ax - t * ux, ny = ay - t * uy;
+      const closest2 = nx * nx + ny * ny;
+      if (closest2 >= 1) continue;
+      const flag = 1 << b.i;
+      if (end2 < 1) touching |= flag;
+      const swept = end2 >= 1;
+      let pushX = swept ? sx : bx - x, pushY = swept ? sy : by - y;
+      let length = Math.hypot(pushX, pushY);
+      if (length < 1) {
+        pushX = sx; pushY = sy; length = Math.hypot(sx, sy);
+      }
+      if (length < .1) continue;
+      const overlap = 1 - Math.sqrt(swept ? closest2 : end2);
+      const closing = Math.max(0, (sx * pushX + sy * pushY) / length / Math.max(dt, .012));
+      const hit = !(held.touching & flag) || swept ? Math.min(125, overlap * 42 + closing * .21) : 0;
+      const force = hit + overlap * 132 * dt;
+      const normalX = pushX / length, normalY = pushY / length;
+      b.vx += normalX * force;
+      b.vy += normalY * force;
+      if (!swept) {
+        const give = Math.min(4, overlap * Math.min(rx, ry) * .16);
+        b.x += normalX * give;
+        b.y += normalY * give;
+      }
+      b.compression = Math.max(b.compression, Math.min(.055, overlap * .095));
+    }
+    held.touching = touching;
+  }
+
   function tick(now) {
     raf = 0;
     if (!shouldRun()) { last = 0; return; }
@@ -106,11 +158,14 @@
       b.y += b.vy * dt;
     }
 
+    pushFromGrab(dt);
+
     // Adjacent balloons keep their order and exchange momentum on contact.
     if (t > .92 || entered) {
       for (let pass = 0; pass < 3; pass++) for (const row of rows) {
         for (let i = 1; i < row.length; i++) {
           const a = row[i-1], b = row[i];
+          if (a === held?.balloon || b === held?.balloon) continue;
           if (Math.abs(a.cy + a.y - b.cy - b.y) > Math.min(a.h,b.h) * .55) continue;
           const minGap = (a.w + b.w) * (phone ? .486 : .474);
           const overlap = minGap - (b.cx + b.x - a.cx - a.x);
@@ -205,18 +260,22 @@
       .split(' ').map(value => parseFloat(value) || 0);
     held = {
       el, id, type, x, y, priorX, priorY, dx: 0, dy: 0,
+      balloon: letters.find(b => b.el === el), touching: 0,
       left: Math.max(area.left, 0) + 6 - rect.left,
       right: Math.min(area.right, innerWidth) - 6 - rect.right,
       top: Math.max(area.top, 0) + 8 - rect.top,
       bottom: Math.min(area.bottom, innerHeight) - 8 - rect.bottom
     };
     pointer = null;
+    held.contactX = held.balloon.cx + held.balloon.x + held.balloon.fx + priorX;
+    held.contactY = held.balloon.cy + held.balloon.y + held.balloon.fy + priorY;
     el.classList.remove('balloon-returning');
     el.style.translate = `${priorX}px ${priorY}px`;
     el.classList.add('balloon-held');
   }
   function moveGrab(x, y) {
     if (!held) return;
+    activeUntil = performance.now() + 260;
     held.dx = clamp(x - held.x, Math.min(held.left, 0), Math.max(held.right, 0));
     held.dy = clamp(y - held.y, Math.min(held.top, 0), Math.max(held.bottom, 0));
     if (dragFrame) return;
