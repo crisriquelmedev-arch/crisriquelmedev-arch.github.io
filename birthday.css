@@ -208,6 +208,9 @@ html.party-edition { scroll-behavior: auto; }
   box-shadow: inset 0 1px 0 rgb(255 255 255 / 28%), 0 7px 0 -3px #f4c9dd88, 0 13px 0 -7px #f6dbe888, 0 25px 65px #89315a21;
 }
 .party-edition .birthday-deck .project { scroll-margin-block: calc(var(--party-header) + 10px) 12px; }
+/* Shared spacing within section intros, independent of the content below. */
+.party-edition .birthday-deck { --section-intro-gap: clamp(20px,4vw,27px); }
+.party-edition .birthday-deck .about-title .about-motto { margin-block-start: var(--section-intro-gap); }
 .resume-card {
   --party-card: #f9d9ec;
   display: grid;
@@ -221,7 +224,7 @@ html.party-edition { scroll-behavior: auto; }
   max-width: 17ch; text-wrap: balance;
   margin-inline: auto;
 }
-.resume-intro p { margin: 15px auto 0; max-width: 40ch; line-height: 1.5; color: var(--muted); }
+.resume-intro p { margin: var(--section-intro-gap, 20px) auto 0; max-width: 40ch; line-height: 1.5; color: var(--muted); }
 .resume-actions { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: clamp(4px, 4vw, 44px); width: min(100%, 560px); }
 .resume-link { min-width: 0; display: grid; justify-items: center; gap: 18px; font-size: clamp(.72rem, 2.6vw, 1rem); font-weight: 700; white-space: nowrap; border-radius: 12px; }
 .resume-link small { display: block; font-size: .73em; letter-spacing: .08em; color: var(--muted); }
@@ -460,7 +463,7 @@ html.party-edition { scroll-behavior: auto; }
   text-align: center;
   gap: clamp(17px, 2.4vw, 26px);
 }
-.party-edition #contacto .contact-description { margin-inline: auto; margin-top: 12px; }
+.party-edition #contacto .contact-description { margin-inline: auto; margin-block-start: var(--section-intro-gap); }
 .party-edition #contacto .contact-links { width: min(100%, 318px); gap: 9px; }
 .party-edition #contacto .email-link { justify-items: center; padding: 14px 15px; gap: 5px; }
 .party-edition #contacto .social-links { justify-content: center; }
@@ -548,7 +551,7 @@ html.party-edition { scroll-behavior: auto; }
   .party-edition #party-nav a,
   .party-edition #party-nav .menu-home { text-align: center; white-space: normal; overflow-wrap: anywhere; }
   .party-edition #party-nav a:hover,.party-edition #party-nav a:focus-visible { transform: none; }
-  .party-edition .section-heading, .party-edition .stack-heading { flex-direction: column; align-items: center; text-align: center; gap: 12px; }
+  .party-edition .section-heading { display: grid; justify-items: center; justify-content: stretch; text-align: center; gap: var(--section-intro-gap); }
   .party-edition .section-heading,.party-edition .stack-heading { margin-bottom: 24px; }
   .party-edition .section-heading p,.party-edition .stack-heading > p { margin: 0 auto; padding: 0; }
   .party-edition .project {
@@ -985,7 +988,7 @@ html.party-edition { scrollbar-gutter: stable; }
 /* Only the gift boxes act as controls. */
 .party-edition #tecnologias .stack-heading {
   display:grid; grid-template-columns:minmax(0,1fr); justify-content:center; justify-items:center; justify-self:stretch; width:100%; text-align:center;
-  gap:12px; margin-bottom:clamp(24px,4vw,47px);
+  gap:var(--section-intro-gap); margin-bottom:clamp(24px,4vw,47px);
 }
 .party-edition #tecnologias .stack-heading p { max-width:58ch; margin:0; padding:0; text-wrap:balance; }
 .toolbox-grid {
